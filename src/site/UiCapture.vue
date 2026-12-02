@@ -65,13 +65,14 @@ const currentHashTarget = (): HTMLElement | null => {
   }
 }
 
-// Enhancement hides inactive captures, so a deep link is realigned after preview sizing settles.
-const alignCurrentHash = async (): Promise<void> => {
+// Enhancement hides inactive captures, so a deep link is realigned after preview sizing settles. On load the
+// realignment is instant; after a same-page hash change it is 'auto', so the page's motion preference applies.
+const alignCurrentHash = async (behavior: 'auto' | 'instant'): Promise<void> => {
   await nextTick()
   cancelAnimationFrame(firstFrame)
   cancelAnimationFrame(secondFrame)
   firstFrame = requestAnimationFrame(() => {
-    secondFrame = requestAnimationFrame(() => currentHashTarget()?.scrollIntoView({ behavior: 'instant', block: 'start' }))
+    secondFrame = requestAnimationFrame(() => currentHashTarget()?.scrollIntoView({ behavior, block: 'start' }))
   })
 }
 
@@ -85,13 +86,13 @@ const selectHashCapture = (): boolean => {
 }
 
 const onHashChange = (): void => {
-  if (selectHashCapture()) void alignCurrentHash()
+  if (selectHashCapture()) void alignCurrentHash('auto')
 }
 
 onMounted(() => {
   enhanced.value = true
   selectHashCapture()
-  if (location.hash) void alignCurrentHash()
+  if (location.hash) void alignCurrentHash('instant')
   window.addEventListener('hashchange', onHashChange)
   window.addEventListener('popstate', onHashChange)
 })

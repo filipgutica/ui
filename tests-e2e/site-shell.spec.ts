@@ -172,12 +172,12 @@ test.describe('desktop', () => {
       const nav = page.locator('.fg-site-rail__nav')
       expect(await nav.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true)
       // Mid-article, Find stays where it stuck.
-      await page.evaluate(() => scrollTo(0, 300))
+      await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }))
       const stuck = (await box(find(page))).y
-      await page.evaluate(() => scrollTo(0, 600))
+      await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }))
       expect((await box(find(page))).y).toBe(stuck)
       // At the bottom, the rail, its divider, and its settings end at or above the footer rule.
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
       const footer = (await box(page.locator('.fg-site-footer'))).y
       for (const selector of ['.fg-site-rail', '.fg-site-rail__menu', '.fg-site-rail__foot']) {
         const rail = await box(page.locator(selector))
@@ -185,7 +185,7 @@ test.describe('desktop', () => {
       }
       // Without Find, as the filip-stack site mounts the rail, its menu also ends at or above the footer rule.
       await page.goto(`${site}?shell&long`)
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
       const menu = await box(page.locator('.fg-site-rail__menu'))
       expect(menu.y + menu.height, 'without Find').toBeLessThanOrEqual((await box(page.locator('.fg-site-footer'))).y)
     })
@@ -584,24 +584,24 @@ for (const { reducedMotion, behavior } of [{ reducedMotion: 'no-preference', beh
   test(`with reduced motion ${reducedMotion}, a contents link scrolls the page with ${behavior} behavior`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion })
     await page.setViewportSize({ width: 1440, height: 800 })
-    await page.goto(fixture)
+    await page.goto(`${site}?contents`)
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(behavior)
-    const { path, landing } = await page.evaluate(async () => {
+    const landing = await page.evaluate(() => {
+      const root = document.documentElement
+      const inset = Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0
+      const top = document.getElementById('commands')!.getBoundingClientRect().top + scrollY - inset
+      return Math.round(Math.min(Math.max(top, 0), root.scrollHeight - innerHeight))
+    })
+    expect(landing).toBeGreaterThan(0)
+    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Commands', exact: true }).click()
+    const path = await page.evaluate(async () => {
       const frame = () => new Promise((done) => requestAnimationFrame(done))
-      document.querySelector<HTMLAnchorElement>('a[href="#commands"]')!.click()
       const ys: number[] = []
       for (let i = 0; i < 6; i++) { await frame(); ys.push(Math.round(scrollY)) }
-      // The landing is where the page holds still for three frames.
-      let still = 0
-      for (let last = Math.round(scrollY); still < 3; ) {
-        await frame()
-        const y = Math.round(scrollY)
-        still = y === last ? still + 1 : 0
-        last = y
-      }
-      return { path: ys, landing: Math.round(scrollY) }
+      return ys
     })
-    // A glide passes through positions between the start and the landing; a jump is at the landing on the next frame.
+    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(landing)
+    // A glide passes through positions short of the landing; a jump is at the landing on the next frame.
     if (behavior === 'smooth') expect(path.some((y) => y > 0 && y < landing)).toBe(true)
     else expect(path.every((y) => y === landing)).toBe(true)
   })
