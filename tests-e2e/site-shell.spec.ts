@@ -593,15 +593,17 @@ for (const { reducedMotion, behavior } of [{ reducedMotion: 'no-preference', beh
       return Math.round(Math.min(Math.max(top, 0), root.scrollHeight - innerHeight))
     })
     expect(landing).toBeGreaterThan(0)
-    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Commands', exact: true }).click()
-    const path = await page.evaluate(async () => {
-      const frame = () => new Promise((done) => requestAnimationFrame(done))
-      const ys: number[] = []
-      for (let i = 0; i < 6; i++) { await frame(); ys.push(Math.round(scrollY)) }
-      return ys
+    // Record every scroll position from before the click, so a slow runner cannot miss the glide.
+    await page.evaluate(() => {
+      const path: number[] = []
+      Object.assign(window, { scrollPath: path })
+      addEventListener('scroll', () => path.push(Math.round(scrollY)), { passive: true })
     })
+    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Commands', exact: true }).click()
     await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(landing)
-    // A glide passes through positions short of the landing; a jump is at the landing on the next frame.
+    const path = await page.evaluate(() => (window as unknown as { scrollPath: number[] }).scrollPath)
+    expect(path.length).toBeGreaterThan(0)
+    // A glide passes through positions short of the landing; a jump lands in one step.
     if (behavior === 'smooth') expect(path.some((y) => y > 0 && y < landing)).toBe(true)
     else expect(path.every((y) => y === landing)).toBe(true)
   })
