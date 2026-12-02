@@ -122,9 +122,10 @@
    * Set --site-frame on the header or a frame to change its width. */
   .fg-site-frame,
   .fg-site-header__inner {
+    --site-frame-gutter: var(--site-gutter, var(--space-4));
     width: min(100%, var(--site-frame, var(--page-max)));
     margin-inline: auto;
-    padding-inline: var(--site-gutter, var(--space-4));
+    padding-inline: var(--site-frame-gutter, var(--space-4));
   }
   .fg-site-frame--wide { --site-frame: var(--page-wide); }
 
@@ -730,6 +731,13 @@
   .fg-site-definitions dd { margin: 0; color: var(--color-text); }
   /* Keep flags such as --all whole instead of breaking after a hyphen. */
   .fg-site-definitions code { white-space: nowrap; }
+  /* Terms stack above their definitions when the 9rem term column would leave
+   * the definitions too little room. rem follows the reader's text size, so
+   * large text stacks them on wider screens too; at 16px this is 680px. */
+  @media (max-width: 42.5rem) {
+    .fg-site-definitions { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
+    .fg-site-definitions dd + dt { margin-top: var(--space-3); }
+  }
 
   .fg-site-sr-only {
     position: absolute;
@@ -892,8 +900,15 @@
      * at the start. The links take the next row, as a strip that scrolls with its fades; its 2px
      * padding sits outside the frame, so the first link starts where the project menu does. One or
      * two links stay beside the picker, and on phones (below) take the text-link form or hide. */
-    .fg-site-projects { flex: none; }
-    .fg-site-projects__trigger { white-space: nowrap; }
+    /* Keep the menu below its trigger and size it to the space inside the frame's gutters. */
+    .fg-site-header__inner { position: relative; }
+    .fg-site-projects { position: static; flex: none; max-width: 100%; overflow-wrap: anywhere; }
+    .fg-site-projects__trigger::before, .fg-site-projects__chevron { flex: none; }
+    .fg-site-projects__menu {
+      inset: auto;
+      min-width: min(14rem, calc(100% - 2 * var(--site-frame-gutter, var(--space-4))));
+      max-width: calc(100% - 2 * var(--site-frame-gutter, var(--space-4)));
+    }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__end { display: contents; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-projects { margin-inline-end: auto; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__links {
@@ -1041,13 +1056,11 @@
   }
   @media (min-width: 681px) {
     .fg-site-frame,
-    .fg-site-header__inner { padding-inline: var(--site-gutter, var(--space-6)); }
+    .fg-site-header__inner { --site-frame-gutter: var(--site-gutter, var(--space-6)); }
   }
   @media (max-width: 680px) {
     .fg-site-prose :where(h1) { font-size: 2rem; }
     .fg-site-header__end { gap: var(--space-2) var(--space-4); }
-    .fg-site-definitions { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
-    .fg-site-definitions dd + dt { margin-top: var(--space-3); }
   }
   @media (prefers-reduced-motion: reduce) {
     .fg-site-projects__chevron,
