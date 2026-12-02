@@ -600,9 +600,10 @@ for (const { reducedMotion, behavior } of [{ reducedMotion: 'no-preference', beh
       addEventListener('scroll', () => path.push(Math.round(scrollY)), { passive: true })
     })
     await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Commands', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(landing)
-    const path = await page.evaluate(() => (window as unknown as { scrollPath: number[] }).scrollPath)
-    expect(path.length).toBeGreaterThan(0)
+    // Wait for the scroll event at the landing, which can arrive a frame after scrollY gets there.
+    const recorded = () => page.evaluate(() => (window as unknown as { scrollPath: number[] }).scrollPath)
+    await expect.poll(async () => (await recorded()).at(-1)).toBe(landing)
+    const path = await recorded()
     // A glide passes through positions short of the landing; a jump lands in one step.
     if (behavior === 'smooth') expect(path.some((y) => y > 0 && y < landing)).toBe(true)
     else expect(path.every((y) => y === landing)).toBe(true)
