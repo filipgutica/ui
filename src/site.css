@@ -731,6 +731,13 @@
   .fg-site-definitions dd { margin: 0; color: var(--color-text); }
   /* Keep flags such as --all whole instead of breaking after a hyphen. */
   .fg-site-definitions code { white-space: nowrap; }
+  /* Terms stack above their definitions when the 9rem term column would leave
+   * the definitions too little room. rem follows the reader's text size, so
+   * large text stacks them on wider screens too; at 16px this is 680px. */
+  @media (max-width: 42.5rem) {
+    .fg-site-definitions { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
+    .fg-site-definitions dd + dt { margin-top: var(--space-3); }
+  }
 
   .fg-site-sr-only {
     position: absolute;
@@ -1054,8 +1061,6 @@
   @media (max-width: 680px) {
     .fg-site-prose :where(h1) { font-size: 2rem; }
     .fg-site-header__end { gap: var(--space-2) var(--space-4); }
-    .fg-site-definitions { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
-    .fg-site-definitions dd + dt { margin-top: var(--space-3); }
   }
   @media (prefers-reduced-motion: reduce) {
     .fg-site-projects__chevron,

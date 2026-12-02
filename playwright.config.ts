@@ -17,7 +17,7 @@ export default defineConfig({
     },
     ...[24, 32].map(defaultFontSize => ({
       name: `chromium-font-${defaultFontSize}`,
-      testMatch: 'site-projects.spec.ts',
+      testMatch: ['site-projects.spec.ts', 'site-large-text.spec.ts'],
       metadata: { defaultFontSize },
       use: {
         ...devices['Desktop Chrome'],
