@@ -892,8 +892,11 @@
      * at the start. The links take the next row, as a strip that scrolls with its fades; its 2px
      * padding sits outside the frame, so the first link starts where the project menu does. One or
      * two links stay beside the picker, and on phones (below) take the text-link form or hide. */
-    .fg-site-projects { flex: none; }
-    .fg-site-projects__trigger { white-space: nowrap; }
+    /* The floating menu measures the header frame so it can be wider than a short trigger. */
+    .fg-site-header__inner { container-type: inline-size; }
+    .fg-site-projects { flex: none; max-width: 100%; overflow-wrap: anywhere; }
+    .fg-site-projects__chevron { flex: none; }
+    .fg-site-projects__menu { min-width: min(14rem, 100cqi); max-width: 100cqi; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__end { display: contents; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-projects { margin-inline-end: auto; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__links {

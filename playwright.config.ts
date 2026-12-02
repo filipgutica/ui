@@ -15,6 +15,15 @@ export default defineConfig({
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
     },
+    ...[24, 32].map(defaultFontSize => ({
+      name: `chromium-font-${defaultFontSize}`,
+      testMatch: 'site-projects.spec.ts',
+      metadata: { defaultFontSize },
+      use: {
+        ...devices['Desktop Chrome'],
+        launchOptions: { args: [`--blink-settings=defaultFontSize=${defaultFontSize}`] },
+      },
+    })),
     // Dialog/drawer pointer dismissal, focus return, standalone capture viewer sizing, and the contents
     // list's details-content rules.
     {
