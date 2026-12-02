@@ -16,6 +16,12 @@ for (const width of [320, 390]) {
     const menu = page.getByRole('navigation', { name: 'Projects', exact: true })
     await expect(page.locator('html')).toHaveCSS('font-size', `${testInfo.project.metadata.defaultFontSize ?? 16}px`)
     await expect(summary).toHaveAccessibleName('Project: Design system')
+    // The "~/" project prefix stays on one line when the name wraps.
+    const prefix = await summary.evaluate(element => {
+      const { height, lineHeight } = getComputedStyle(element, '::before')
+      return { height: parseFloat(height), lineHeight: parseFloat(lineHeight) }
+    })
+    expect.soft(prefix.height, 'the ~/ prefix height').toBeLessThanOrEqual(prefix.lineHeight * 1.2)
 
     const pageWidths = () => page.evaluate(() => {
       const { scrollWidth, clientWidth } = document.documentElement

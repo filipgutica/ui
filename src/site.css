@@ -896,7 +896,7 @@
     /* Keep the menu below its trigger and size it to the space inside the frame's gutters. */
     .fg-site-header__inner { position: relative; }
     .fg-site-projects { position: static; flex: none; max-width: 100%; overflow-wrap: anywhere; }
-    .fg-site-projects__chevron { flex: none; }
+    .fg-site-projects__trigger::before, .fg-site-projects__chevron { flex: none; }
     .fg-site-projects__menu {
       inset: auto;
       min-width: min(14rem, calc(100% - 2 * var(--site-frame-gutter, var(--space-4))));
