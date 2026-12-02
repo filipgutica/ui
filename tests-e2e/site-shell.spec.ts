@@ -414,7 +414,11 @@ test.describe('phone', () => {
   test('the trigger label follows the section, and a wrapped label grows the button', async ({ page }) => {
     await page.goto(fixture)
     await expect(trigger(page)).toHaveText('On this page: Install')
-    await page.goto(`${fixture}#commands`)
+    // The jump glides; the measurements below need the page to have landed.
+    await page.evaluate(() => new Promise((done) => {
+      addEventListener('scrollend', done, { once: true })
+      location.hash = 'commands'
+    }))
     await expect(trigger(page)).toHaveText('On this page: Commands')
     await expect(trigger(page)).toHaveAccessibleName('On this page: Commands')
     // The glyph is 14×10, with --space-3 before the label.
@@ -572,5 +576,33 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog', { name: 'On this page', exact: true })).toBeVisible()
     expect(await violations()).toEqual([])
     await context.close()
+  })
+}
+
+// The design system's Navigation rules: an in-page jump glides, and reduced motion keeps it instant.
+for (const { reducedMotion, behavior } of [{ reducedMotion: 'no-preference', behavior: 'smooth' }, { reducedMotion: 'reduce', behavior: 'auto' }] as const) {
+  test(`with reduced motion ${reducedMotion}, a contents link scrolls the page with ${behavior} behavior`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 1440, height: 800 })
+    await page.goto(fixture)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(behavior)
+    const { path, landing } = await page.evaluate(async () => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done))
+      document.querySelector<HTMLAnchorElement>('a[href="#commands"]')!.click()
+      const ys: number[] = []
+      for (let i = 0; i < 6; i++) { await frame(); ys.push(Math.round(scrollY)) }
+      // The landing is where the page holds still for three frames.
+      let still = 0
+      for (let last = Math.round(scrollY); still < 3; ) {
+        await frame()
+        const y = Math.round(scrollY)
+        still = y === last ? still + 1 : 0
+        last = y
+      }
+      return { path: ys, landing: Math.round(scrollY) }
+    })
+    // A glide passes through positions between the start and the landing; a jump is at the landing on the next frame.
+    if (behavior === 'smooth') expect(path.some((y) => y > 0 && y < landing)).toBe(true)
+    else expect(path.every((y) => y === landing)).toBe(true)
   })
 }

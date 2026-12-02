@@ -114,8 +114,9 @@ const moveFocus = (event: KeyboardEvent): void => {
   if (!next) return
   event.preventDefault()
   next.focus()
-  // Focus leaves a partly visible tab where it is; reveal all of it inside the scrolling list.
-  next.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  // Focus leaves a partly visible tab where it is; reveal all of it inside the scrolling list, at once, as
+  // the key moves focus, even on a docs page whose in-page jumps glide.
+  next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
 }
 </script>
 

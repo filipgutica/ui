@@ -7,6 +7,12 @@
  * Pages without .fg-site-docs get none of them. */
 @layer base {
   html:has(.fg-site-docs) { scroll-padding-top: var(--space-6); }
+  /* An in-page jump (a link to #id, a contents row, a hash change) glides to its target, as the design system's
+   * Navigation rules say; reduced motion keeps it instant. Script that moves the page for its own bookkeeping
+   * passes behavior: 'instant'. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:has(.fg-site-docs) { scroll-behavior: smooth; }
+  }
   body:has(.fg-site-docs) {
     margin: 0;
     background: var(--color-bg);
