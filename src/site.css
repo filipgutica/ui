@@ -125,7 +125,7 @@
     --site-frame-gutter: var(--site-gutter, var(--space-4));
     width: min(100%, var(--site-frame, var(--page-max)));
     margin-inline: auto;
-    padding-inline: var(--site-frame-gutter);
+    padding-inline: var(--site-frame-gutter, var(--space-4));
   }
   .fg-site-frame--wide { --site-frame: var(--page-wide); }
 
@@ -898,10 +898,9 @@
     .fg-site-projects { position: static; flex: none; max-width: 100%; overflow-wrap: anywhere; }
     .fg-site-projects__chevron { flex: none; }
     .fg-site-projects__menu {
-      --site-projects-menu-max: calc(100% - 2 * var(--site-frame-gutter));
       inset: auto;
-      min-width: min(14rem, var(--site-projects-menu-max));
-      max-width: var(--site-projects-menu-max);
+      min-width: min(14rem, calc(100% - 2 * var(--site-frame-gutter, var(--space-4))));
+      max-width: calc(100% - 2 * var(--site-frame-gutter, var(--space-4)));
     }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__end { display: contents; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-projects { margin-inline-end: auto; }
