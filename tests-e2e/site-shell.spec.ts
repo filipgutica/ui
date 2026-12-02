@@ -172,12 +172,12 @@ test.describe('desktop', () => {
       const nav = page.locator('.fg-site-rail__nav')
       expect(await nav.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true)
       // Mid-article, Find stays where it stuck.
-      await page.evaluate(() => scrollTo(0, 300))
+      await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' }))
       const stuck = (await box(find(page))).y
-      await page.evaluate(() => scrollTo(0, 600))
+      await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }))
       expect((await box(find(page))).y).toBe(stuck)
       // At the bottom, the rail, its divider, and its settings end at or above the footer rule.
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
       const footer = (await box(page.locator('.fg-site-footer'))).y
       for (const selector of ['.fg-site-rail', '.fg-site-rail__menu', '.fg-site-rail__foot']) {
         const rail = await box(page.locator(selector))
@@ -185,7 +185,7 @@ test.describe('desktop', () => {
       }
       // Without Find, as the filip-stack site mounts the rail, its menu also ends at or above the footer rule.
       await page.goto(`${site}?shell&long`)
-      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+      await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }))
       const menu = await box(page.locator('.fg-site-rail__menu'))
       expect(menu.y + menu.height, 'without Find').toBeLessThanOrEqual((await box(page.locator('.fg-site-footer'))).y)
     })
@@ -414,7 +414,11 @@ test.describe('phone', () => {
   test('the trigger label follows the section, and a wrapped label grows the button', async ({ page }) => {
     await page.goto(fixture)
     await expect(trigger(page)).toHaveText('On this page: Install')
-    await page.goto(`${fixture}#commands`)
+    // The jump glides; the measurements below need the page to have landed.
+    await page.evaluate(() => new Promise((done) => {
+      addEventListener('scrollend', done, { once: true })
+      location.hash = 'commands'
+    }))
     await expect(trigger(page)).toHaveText('On this page: Commands')
     await expect(trigger(page)).toHaveAccessibleName('On this page: Commands')
     // The glyph is 14×10, with --space-3 before the label.
@@ -572,5 +576,36 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog', { name: 'On this page', exact: true })).toBeVisible()
     expect(await violations()).toEqual([])
     await context.close()
+  })
+}
+
+// The design system's Navigation rules: an in-page jump glides, and reduced motion keeps it instant.
+for (const { reducedMotion, behavior } of [{ reducedMotion: 'no-preference', behavior: 'smooth' }, { reducedMotion: 'reduce', behavior: 'auto' }] as const) {
+  test(`with reduced motion ${reducedMotion}, a contents link scrolls the page with ${behavior} behavior`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion })
+    await page.setViewportSize({ width: 1440, height: 800 })
+    await page.goto(`${site}?contents`)
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior)).toBe(behavior)
+    const landing = await page.evaluate(() => {
+      const root = document.documentElement
+      const inset = Number.parseFloat(getComputedStyle(root).scrollPaddingTop) || 0
+      const top = document.getElementById('commands')!.getBoundingClientRect().top + scrollY - inset
+      return Math.round(Math.min(Math.max(top, 0), root.scrollHeight - innerHeight))
+    })
+    expect(landing).toBeGreaterThan(0)
+    // Record every scroll position from before the click, so a slow runner cannot miss the glide.
+    await page.evaluate(() => {
+      const path: number[] = []
+      Object.assign(window, { scrollPath: path })
+      addEventListener('scroll', () => path.push(Math.round(scrollY)), { passive: true })
+    })
+    await page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: 'Commands', exact: true }).click()
+    // Wait for the scroll event at the landing, which can arrive a frame after scrollY gets there.
+    const recorded = () => page.evaluate(() => (window as unknown as { scrollPath: number[] }).scrollPath)
+    await expect.poll(async () => (await recorded()).at(-1)).toBe(landing)
+    const path = await recorded()
+    // A glide passes through positions short of the landing; a jump lands in one step.
+    if (behavior === 'smooth') expect(path.some((y) => y > 0 && y < landing)).toBe(true)
+    else expect(path.every((y) => y === landing)).toBe(true)
   })
 }

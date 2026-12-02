@@ -316,7 +316,9 @@ const onShortcut = (event: KeyboardEvent): void => {
   event.preventDefault()
   const field = findField()
   if (field) {
-    field.focus()
+    // Focus scrolling follows the page's smooth jumps; the shortcut shows the field at once instead.
+    field.focus({ preventScroll: true })
+    field.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     field.select()
   } else if (mobile.value) {
     opening = { toFind: true, select: true }
