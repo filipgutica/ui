@@ -37,3 +37,30 @@ for (const width of [320, 390]) {
     expect(x + menuWidth).toBeLessThanOrEqual(width)
   })
 }
+
+test('keeps the standalone header usable in a shrink-to-fit parent', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/')
+
+  const header = page.getByRole('banner')
+  const summary = header.locator('summary')
+  const links = header.getByRole('navigation', { name: 'Site links', exact: true })
+  const menu = header.getByRole('navigation', { name: 'Projects', exact: true })
+  await summary.click()
+  await expect(menu).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  const linksWidth = (await links.boundingBox())!.width
+  const menuWidth = (await menu.boundingBox())!.width
+  await header.evaluate(element => {
+    const wrapper = document.createElement('div')
+    wrapper.style.display = 'inline-block'
+    element.before(wrapper)
+    wrapper.append(element)
+  })
+
+  const frame = header.locator('.fg-site-header__inner')
+  expect.soft((await frame.boundingBox())!.width, 'frame has room for the menu').toBeGreaterThanOrEqual(menuWidth)
+  expect.soft((await links.boundingBox())!.width, 'site links retain their width').toBeCloseTo(linksWidth)
+  expect((await menu.boundingBox())!.width, 'project menu retains its width').toBeCloseTo(menuWidth)
+})

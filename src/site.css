@@ -122,9 +122,10 @@
    * Set --site-frame on the header or a frame to change its width. */
   .fg-site-frame,
   .fg-site-header__inner {
+    --site-frame-gutter: var(--site-gutter, var(--space-4));
     width: min(100%, var(--site-frame, var(--page-max)));
     margin-inline: auto;
-    padding-inline: var(--site-gutter, var(--space-4));
+    padding-inline: var(--site-frame-gutter);
   }
   .fg-site-frame--wide { --site-frame: var(--page-wide); }
 
@@ -892,11 +893,16 @@
      * at the start. The links take the next row, as a strip that scrolls with its fades; its 2px
      * padding sits outside the frame, so the first link starts where the project menu does. One or
      * two links stay beside the picker, and on phones (below) take the text-link form or hide. */
-    /* The floating menu measures the header frame so it can be wider than a short trigger. */
-    .fg-site-header__inner { container-type: inline-size; }
-    .fg-site-projects { flex: none; max-width: 100%; overflow-wrap: anywhere; }
+    /* Keep the menu below its trigger and size it to the space inside the frame's gutters. */
+    .fg-site-header__inner { position: relative; }
+    .fg-site-projects { position: static; flex: none; max-width: 100%; overflow-wrap: anywhere; }
     .fg-site-projects__chevron { flex: none; }
-    .fg-site-projects__menu { min-width: min(14rem, 100cqi); max-width: 100cqi; }
+    .fg-site-projects__menu {
+      --site-projects-menu-max: calc(100% - 2 * var(--site-frame-gutter));
+      inset: auto;
+      min-width: min(14rem, var(--site-projects-menu-max));
+      max-width: var(--site-projects-menu-max);
+    }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__end { display: contents; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-projects { margin-inline-end: auto; }
     .fg-site-header__inner:has(.fg-site-header__links > :nth-child(3)) .fg-site-header__links {
@@ -1044,7 +1050,7 @@
   }
   @media (min-width: 681px) {
     .fg-site-frame,
-    .fg-site-header__inner { padding-inline: var(--site-gutter, var(--space-6)); }
+    .fg-site-header__inner { --site-frame-gutter: var(--site-gutter, var(--space-6)); }
   }
   @media (max-width: 680px) {
     .fg-site-prose :where(h1) { font-size: 2rem; }
