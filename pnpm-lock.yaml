@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@filipgutica/design-system':
-        specifier: 1.0.39
-        version: 1.0.39
+        specifier: 1.0.50
+        version: 1.0.50
       '@vueuse/core':
         specifier: ^14.4.0
         version: 14.4.0(vue@3.5.47(typescript@5.9.3))
@@ -266,8 +266,8 @@ packages:
     resolution: {integrity: sha512-+CNAzxglkrpNf/kKywqQfk74QjtceuOE7Qm+AF8miRvPF/wmmK5+OJOgVh3AVTT3RP2mH3+FOaxlE5v72owk0A==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@filipgutica/design-system@1.0.39':
-    resolution: {integrity: sha512-WFyFC183GdSvy/hKaLpP7JRd7DLI5CP/IAHgeg4A7JnRsqaeqRfjAVfjFVRDiMWUoBnkq3/dLSmYtTpMUazdwQ==}
+  '@filipgutica/design-system@1.0.50':
+    resolution: {integrity: sha512-tZ2OU/XIgWMRxbgo218NaWy+Q9RLLM5WBGjX+EecsqZwdSFbFYutEuQF8eiiMkm2loOwCg8ZuKZT0F7VvoB2aQ==}
     engines: {node: '>=22.12'}
 
   '@floating-ui/core@1.8.0':
@@ -1441,6 +1441,7 @@ packages:
   glob@13.0.6:
     resolution: {integrity: sha512-Wjlyrolmm8uDpm/ogGyXZXb1Z+Ca2B8NbJwqBVg0axK9GbBeoS7yGV6vjXnYdGm6X53iehEuxxbyiKp8QmN4Vw==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   global-directory@5.0.0:
     resolution: {integrity: sha512-1pgFdhK3J2LeM+dVf2Pd424yHx2ou338lC0ErNP2hPx4j8eW1Sp0XqSjNxtk6Tc4Kr5wlWtSvz8cn2yb7/SG/w==}
@@ -3052,7 +3053,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@filipgutica/design-system@1.0.39':
+  '@filipgutica/design-system@1.0.50':
     dependencies:
       jsonc-parser: 3.3.1
 
