@@ -137,9 +137,11 @@ test.describe('on a phone', () => {
     expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(0)
     const saveBox = (await save.boundingBox())!
     expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(300)
-    // A pinch zoom shrinks the visual viewport too.
+    // A pinch zoom shrinks the visual viewport too. It must not move the sheet, or pull the view to the field.
+    await date.evaluate((element) => { element.scrollIntoView = () => { element.dataset.scrolled = 'true' } })
     await setViewport({ height: 400, scale: 2 })
     await expect.poll(bottom).toBe(844)
+    await expect(date).not.toHaveAttribute('data-scrolled')
 
     await page.goto('/#/components/dialog')
     await page.getByRole('button', { name: 'Open dialog' }).tap()
