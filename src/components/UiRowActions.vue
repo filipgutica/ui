@@ -116,8 +116,9 @@ watch([offset, dragging], ([x, moving]) => {
   else settleTimer = setTimeout(() => { displaced.value = false }, 250)
 })
 onScopeDispose(() => clearTimeout(settleTimer))
+watch(() => disabled, (off) => { if (off) close() })
 // A row that loses its action while it is revealed would stay shifted beside nothing.
-watch(() => disabled || !swipeLeft, (off) => { if (off) close() })
+watch(() => !swipeLeft, (gone) => { if (gone) close() })
 </script>
 
 <template>

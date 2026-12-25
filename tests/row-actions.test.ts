@@ -93,4 +93,24 @@ describe('UiRowActions', () => {
       vi.useRealTimers()
     }
   })
+
+  it.each([['swipe', 160], ['long press', 0]])('cancels a %s when the row is disabled mid-touch, with or without a left action', async (_, dx) => {
+    for (const swipeLeft of [{ id: 'archive', label: 'Archive' }, undefined]) {
+      vi.useFakeTimers()
+      const { wrapper } = mountRow()
+      await wrapper.setProps({ swipeLeft })
+      const send = (type: string, clientX: number) => wrapper.get('.title').element.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 1, pointerType: 'touch', isPrimary: true, clientX, clientY: 20,
+      }))
+      send('pointerdown', 300)
+      if (dx) send('pointermove', 300 + dx)
+      await wrapper.setProps({ disabled: true })
+      await vi.advanceTimersByTimeAsync(600)
+      send('pointerup', 300 + dx)
+      expect(wrapper.emitted('select')).toBeUndefined()
+      expect(document.querySelector('[role="menu"]')).toBeNull()
+      wrapper.unmount()
+      vi.useRealTimers()
+    }
+  })
 })
