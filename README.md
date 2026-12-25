@@ -165,12 +165,7 @@ adds search, undo, and an edit sheet from `UiInput`, `UiAlert`, and `UiDialog`.
 
 ```vue
 <UiQuickEntry v-model="draft" label="New task" add-label="Add task" @submit="addTask">
-  <UiChipGroup
-    :model-value="due"
-    label="Due"
-    :items="presets"
-    @update:model-value="due = $event ?? 'none'"
-  />
+  <UiChipGroup v-model="due" label="Due" :items="presets" />
 </UiQuickEntry>
 <ul aria-label="Tasks">
   <li v-for="task in tasks" :key="task.id">
@@ -189,7 +184,8 @@ drafts, saves, and undo timing:
   and a Retry button in the row's `note` slot. Never write failed text over a
   newer draft.
 - **Dates.** Pass presets with their exact time in `detail`, and a visible "No
-  date" first. Use `UiInput` with `type="date"` and `type="time"` for any other time.
+  date" first. It is the only reset: pressing the selected preset again does
+  nothing. Use `UiInput` with `type="date"` and `type="time"` for any other time.
 - **Editing.** Keep the draft when the sheet closes without a save. If the task
   changed since the draft began, show the other version and offer both.
 - **Undo.** Announce the change in a `role="status"` element that is always

@@ -200,10 +200,9 @@ const changeElsewhere = (): void => {
         @submit="add"
       >
         <UiChipGroup
-          :model-value="preset"
+          v-model="preset"
           label="Due"
           :items="presets"
-          @update:model-value="preset = $event ?? 'none'"
         />
       </UiQuickEntry>
 

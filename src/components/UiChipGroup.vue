@@ -11,7 +11,7 @@
       class="fg-chip"
       :aria-pressed="modelValue === item.value"
       :disabled="disabled || item.disabled"
-      @click="emit('update:modelValue', modelValue === item.value ? undefined : item.value)"
+      @click="choose(item.value)"
     >
       <span class="fg-chip__label">
         {{ item.label }}
@@ -64,6 +64,11 @@ const {
 } = defineProps<UiChipGroupProps<T>>()
 
 const emit = defineEmits<{
-  (event: 'update:modelValue', value: T | undefined): void
+  (event: 'update:modelValue', value: T): void
 }>()
+
+// Pressing the selected chip does nothing. To clear the choice, offer a visible reset item.
+const choose = (value: T): void => {
+  if (value !== modelValue) emit('update:modelValue', value)
+}
 </script>

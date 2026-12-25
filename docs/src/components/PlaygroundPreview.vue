@@ -572,11 +572,10 @@ const codeExample = computed(() => language === 'bash' && codeVariant === 'compa
 
       <UiChipGroup
         v-else-if="slug === 'chip-group'"
-        :model-value="due"
+        v-model="due"
         label="Due"
         :items="dueItems"
         :disabled="disabled"
-        @update:model-value="due = $event ?? 'none'"
       />
 
       <UiStatTile

@@ -29,11 +29,21 @@ test.describe('on a phone', () => {
     await expect(field(page)).toHaveValue('Third')
     expect(await page.evaluate(() => (window as unknown as { blurs: number }).blurs)).toBe(0)
     await expect(row(page, 'First')).toBeVisible()
-    // Pressing the chosen preset again goes back to the visible reset.
-    await page.getByRole('button', { name: /^Tomorrow/ }).tap()
-    await page.getByRole('button', { name: /^Tomorrow/ }).tap()
     await expect(row(page, 'Second').locator('.fg-task-row__meta')).toContainText('9:00 AM')
     await expect(page.getByRole('button', { name: 'No date' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('keeps the chosen preset when it is pressed again, until No date resets it', async ({ page }) => {
+    await page.goto(url)
+    const tomorrow = page.getByRole('button', { name: /^Tomorrow/ })
+    const noDate = page.getByRole('button', { name: 'No date' })
+    await tomorrow.tap()
+    await tomorrow.tap()
+    await expect(tomorrow).toHaveAttribute('aria-pressed', 'true')
+    await expect(noDate).toHaveAttribute('aria-pressed', 'false')
+    await noDate.tap()
+    await expect(noDate).toHaveAttribute('aria-pressed', 'true')
+    await expect(tomorrow).toHaveAttribute('aria-pressed', 'false')
   })
 
   test('keeps a failed add as a row beside the newer draft', async ({ page }) => {

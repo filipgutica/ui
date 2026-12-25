@@ -74,7 +74,7 @@ describe('UiQuickEntry', () => {
 })
 
 describe('UiChipGroup', () => {
-  it('requests a value, requests undefined for the selected chip, and stays controlled', async () => {
+  it('requests another value, ignores the selected chip, and stays controlled', async () => {
     const wrapper = mount(UiChipGroup, {
       props: {
         label: 'Due',
@@ -87,9 +87,10 @@ describe('UiChipGroup', () => {
     })
     const [none, today] = wrapper.findAll('button')
     expect(today?.get('time').attributes('datetime')).toBe('2026-12-25T17:00')
-    await none?.trigger('click')
     await today?.trigger('click')
-    expect(wrapper.emitted('update:modelValue')).toEqual([['none'], [undefined]])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    await none?.trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([['none']])
     expect(wrapper.findAll('button').map(chip => chip.attributes('aria-pressed'))).toEqual(['false', 'true'])
   })
 })

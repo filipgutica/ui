@@ -886,23 +886,23 @@ export const componentDocs: ComponentDoc[] = [
       'Use it for shortcuts that set a value, such as a due date. For views of the same content, use UiSegmentedControl.',
       'Show the exact date and time in detail, so Tomorrow is never a guess.',
       'Make the first item a visible reset, such as No date, and select it by default.',
-      'Pressing the selected chip clears it and emits undefined. Treat that as the reset.',
+      'Pressing the selected chip again does nothing. Only the reset item clears the choice.',
       'Leave out presets that are already in the past. The application works out the dates.',
     ],
     props: [
       { name: 'label', required: true, type: 'string', description: 'Accessible name of the group.' },
       { name: 'items', required: true, type: 'readonly UiChipItem[]', description: 'Ordered { value, label, detail?, datetime?, disabled? } items with unique values. detail is a second line, and datetime is its machine-readable form.' },
-      { name: 'modelValue', required: false, type: 'string', description: 'The selected value, bound through v-model. Undefined selects nothing. With a reset item, map the emitted undefined to it, as the example does.' },
+      { name: 'modelValue', required: false, type: 'string', description: 'The selected value, bound through v-model. Undefined selects nothing.' },
       { name: 'disabled', required: false, type: 'boolean', default: 'false', description: 'Disables every chip.' },
     ],
     slots: [],
     events: [
-      { name: 'update:modelValue', type: 'string | undefined', description: 'Emits the pressed value, or undefined when the selected chip is pressed again.' },
+      { name: 'update:modelValue', type: 'string', description: 'Emits the value of a pressed chip that is not already selected.' },
     ],
     example: {
       title: 'Due presets',
       description: 'Each preset shows the exact time it sets.',
-      code: `<UiChipGroup\n  :model-value="due"\n  label="Due"\n  @update:model-value="due = $event ?? 'none'"\n  :items="[\n    { value: 'none', label: 'No date' },\n    { value: 'today', label: 'Today', detail: 'Fri, Dec 25, 5:00 PM', datetime: '2026-12-25T17:00' },\n    { value: 'tomorrow', label: 'Tomorrow', detail: 'Sat, Dec 26, 9:00 AM', datetime: '2026-12-26T09:00' },\n  ]"\n/>`,
+      code: `<UiChipGroup\n  v-model="due"\n  label="Due"\n  :items="[\n    { value: 'none', label: 'No date' },\n    { value: 'today', label: 'Today', detail: 'Fri, Dec 25, 5:00 PM', datetime: '2026-12-25T17:00' },\n    { value: 'tomorrow', label: 'Tomorrow', detail: 'Sat, Dec 26, 9:00 AM', datetime: '2026-12-26T09:00' },\n  ]"\n/>`,
     },
   },
 ]
