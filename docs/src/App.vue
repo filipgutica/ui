@@ -5,6 +5,7 @@ import { componentDocBySlug, componentDocs } from './component-docs.js'
 import ComponentPage from './components/ComponentPage.vue'
 import HomePage from './components/HomePage.vue'
 import SandboxPage from './components/SandboxPage.vue'
+import TaskListPage from './components/TaskListPage.vue'
 import ThemesPage from './components/ThemesPage.vue'
 import { createDocsTheme, docsThemeKey } from './docs-theme.js'
 import { parseDocsHash } from './router.js'
@@ -50,7 +51,7 @@ const aliases: Partial<Record<string, string>> = {
 }
 // Find keeps the rows it shows by object, so the rows are made once and only `current` changes.
 const navigation = reactive<UiSiteNavGroup[]>([
-  { items: [{ label: 'Introduction', href: '#/' }, { label: 'Themes', href: '#/themes' }] },
+  { items: [{ label: 'Introduction', href: '#/' }, { label: 'Themes', href: '#/themes' }, { label: 'Mobile task list', href: '#/examples/task-list', terms: 'todo reminders checklist example' }] },
   ...(['Actions', 'Forms', 'Feedback', 'Layout'] as const).map(category => ({
     label: category,
     items: componentDocs.filter(component => component.category === category).map(({ slug, title }) => ({
@@ -63,6 +64,7 @@ const navigation = reactive<UiSiteNavGroup[]>([
 const currentHref = computed(() => {
   if (route.value.name === 'home') return '#/'
   if (route.value.name === 'themes') return '#/themes'
+  if (route.value.name === 'task-list') return '#/examples/task-list'
   return selectedComponent.value ? `#/components/${selectedComponent.value.slug}` : undefined
 })
 watchEffect(() => {
@@ -110,6 +112,7 @@ watch(route, async () => {
     >
       <HomePage v-if="route.name === 'home'" />
       <ThemesPage v-else-if="route.name === 'themes'" />
+      <TaskListPage v-else-if="route.name === 'task-list'" />
       <ComponentPage
         v-else-if="route.name === 'component' && selectedComponent"
         :key="selectedComponent.slug"

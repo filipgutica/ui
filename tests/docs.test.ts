@@ -30,6 +30,7 @@ const exportedComponents = [
   'UiButton',
   'UiCard',
   'UiCheckbox',
+  'UiChipGroup',
   'UiCodeBlock',
   'UiDialog',
   'UiDrawer',
@@ -40,14 +41,17 @@ const exportedComponents = [
   'UiInput',
   'UiOverflowMenu',
   'UiProgress',
+  'UiQuickEntry',
   'UiRadioCard',
   'UiRadioCardGroup',
   'UiScore',
   'UiSegmentedControl',
   'UiSelect',
   'UiSlider',
+  'UiStatTile',
   'UiSwitch',
   'UiTabs',
+  'UiTaskRow',
   'UiToggleButton',
 ]
 
@@ -181,6 +185,7 @@ describe('docs routing', () => {
   it.each([
     ['', { name: 'home' }],
     ['#/themes', { name: 'themes' }],
+    ['#/examples/task-list', { name: 'task-list' }],
     ['#/components/button', { name: 'component', slug: 'button' }],
     ['#/sandbox/dialog', { name: 'sandbox', slug: 'dialog' }],
     ['#/components/surface', { name: 'component', slug: 'card' }],

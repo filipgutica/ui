@@ -12,6 +12,7 @@ import {
   UiButton,
   UiCard,
   UiCheckbox,
+  UiChipGroup,
   UiCodeBlock,
   UiDialog,
   UiDrawer,
@@ -22,14 +23,17 @@ import {
   UiInput,
   UiOverflowMenu,
   UiProgress,
+  UiQuickEntry,
   UiRadioCard,
   UiRadioCardGroup,
   UiScore,
   UiSegmentedControl,
   UiSelect,
   UiSlider,
+  UiStatTile,
   UiSwitch,
   UiTabs,
+  UiTaskRow,
   UiToggleButton,
 } from '../../../src/index.js'
 
@@ -97,6 +101,15 @@ const overflowItems = [
   { id: 'delete', label: 'Delete…', tone: 'danger' as const },
 ]
 const confirmOpen = ref(false)
+const dueItems = [
+  { value: 'none', label: 'No date' },
+  { value: 'today', label: 'Today', detail: 'Fri, Dec 25, 5:00 PM', datetime: '2026-12-25T17:00' },
+  { value: 'tomorrow', label: 'Tomorrow', detail: 'Sat, Dec 26, 9:00 AM', datetime: '2026-12-26T09:00' },
+]
+const due = ref('none')
+const taskDraft = ref('')
+const lastAdded = ref('')
+const editCount = ref(0)
 
 type CodeLanguage = 'vue' | 'typescript' | 'javascript' | 'json' | 'yaml' | 'css' | 'html' | 'bash' | 'text'
 
@@ -530,6 +543,47 @@ const codeExample = computed(() => language === 'bash' && codeVariant === 'compa
         :disabled="disabled"
         :size="controlSize"
         label="Confidence threshold"
+      />
+
+      <UiTaskRow
+        v-else-if="slug === 'task-row'"
+        v-model="checked"
+        title="Book the dentist"
+        :disabled="disabled"
+        @edit="editCount++"
+      >
+        <template #meta>
+          {{ editCount ? `Edit pressed ${editCount} times` : 'Today, 5:00 PM' }}
+        </template>
+      </UiTaskRow>
+
+      <UiQuickEntry
+        v-else-if="slug === 'quick-entry'"
+        v-model="taskDraft"
+        label="New task"
+        placeholder="New task"
+        add-label="Add task"
+        @submit="text => { lastAdded = text }"
+      >
+        <p class="playground-control-hint">
+          {{ lastAdded ? `Added ${lastAdded}` : 'Press Enter to add, then keep typing.' }}
+        </p>
+      </UiQuickEntry>
+
+      <UiChipGroup
+        v-else-if="slug === 'chip-group'"
+        v-model="due"
+        label="Due"
+        :items="dueItems"
+        :disabled="disabled"
+      />
+
+      <UiStatTile
+        v-else-if="slug === 'stat-tile'"
+        label="Today"
+        :value="5"
+        context="2 overdue"
+        href="#/components/stat-tile"
       />
 
       <UiCard

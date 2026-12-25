@@ -1,6 +1,7 @@
 export type DocsRoute =
   | { name: 'home' }
   | { name: 'themes' }
+  | { name: 'task-list' }
   | { name: 'component', slug: string }
   | { name: 'sandbox', slug: string }
   | { name: 'not-found' }
@@ -11,6 +12,7 @@ export const parseDocsHash = (hash: string): DocsRoute => {
   const path = hash.replace(/^#/, '').replace(/\/+$/, '') || '/'
   if (path === '/') return { name: 'home' }
   if (path === '/themes') return { name: 'themes' }
+  if (path === '/examples/task-list') return { name: 'task-list' }
 
   const componentMatch = /^\/components\/([a-z-]+)$/.exec(path)
   if (componentMatch?.[1]) return { name: 'component', slug: normalizeComponentSlug(componentMatch[1]) }

@@ -154,6 +154,45 @@ as on phones, it stays at full size and pans, so its text stays readable.
 </UiImageViewer>
 ```
 
+`variant="edit"` is for a form. At 640px and below, where a dialog is a bottom
+sheet, it keeps the footer above the on-screen keyboard.
+
+## Mobile task lists
+
+`UiTaskRow`, `UiQuickEntry`, `UiChipGroup`, and `UiStatTile` build a phone-first
+task list. The [live example](https://filipgutica.github.io/ui/#/examples/task-list)
+adds search, undo, and an edit sheet from `UiInput`, `UiAlert`, and `UiDialog`.
+
+```vue
+<UiQuickEntry v-model="draft" label="New task" add-label="Add task" @submit="addTask">
+  <UiChipGroup v-model="due" label="Due" :items="presets" />
+</UiQuickEntry>
+<ul aria-label="Tasks">
+  <li v-for="task in tasks" :key="task.id">
+    <UiTaskRow v-model="task.done" :title="task.title" @edit="openTask(task)">
+      <template #meta>{{ task.due }}</template>
+    </UiTaskRow>
+  </li>
+</ul>
+```
+
+The components own the targets, focus, and names. Your app owns the tasks, dates,
+drafts, saves, and undo timing:
+
+- **Adding.** `UiQuickEntry` clears the draft, keeps focus in the field, then
+  emits `submit`. If the save fails, keep the task in the list and put the reason
+  and a Retry button in the row's `note` slot. Never write failed text over a
+  newer draft.
+- **Dates.** Pass presets with their exact time in `detail`, and a visible "No
+  date" first. It is the only reset: pressing the selected preset again does
+  nothing. Use `UiInput` with `type="date"` and `type="time"` for any other time.
+- **Editing.** Keep the draft when the sheet closes without a save. If the task
+  changed since the draft began, show the other version and offer both.
+- **Undo.** Announce the change in a `role="status"` element that is always
+  mounted, and put the Undo button outside it.
+- **Field size.** Use `size="lg"` for fields on phones. Its 16px text keeps iOS
+  from zooming the page on focus.
+
 ## Themes
 
 Import a VS Code JSON or JSONC theme in the browser:

@@ -27,7 +27,7 @@ export interface UiInputProps {
   invalid?: boolean
   modelValue?: string
   size?: UiControlSize
-  type?: 'text' | 'search' | 'email' | 'password' | 'url'
+  type?: 'text' | 'search' | 'email' | 'password' | 'url' | 'date' | 'time'
 }
 
 const {

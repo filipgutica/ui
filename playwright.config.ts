@@ -24,12 +24,12 @@ export default defineConfig({
         launchOptions: { args: [`--blink-settings=defaultFontSize=${defaultFontSize}`] },
       },
     })),
-    // Dialog/drawer pointer dismissal, focus return, standalone capture viewer sizing, and the contents
-    // list's details-content rules.
+    // Dialog/drawer pointer dismissal, focus return, standalone capture viewer sizing, the contents
+    // list's details-content rules, and the task list's focus and edit sheet.
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['dialog.spec.ts', 'drawer.spec.ts', 'capture-viewer.spec.ts', 'site-contents.spec.ts'],
+      testMatch: ['dialog.spec.ts', 'drawer.spec.ts', 'capture-viewer.spec.ts', 'site-contents.spec.ts', 'task-list.spec.ts'],
     },
   ],
   webServer: {

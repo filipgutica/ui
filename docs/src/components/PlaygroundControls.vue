@@ -297,7 +297,7 @@ const supportsControlSize = computed(() => [
       <output for="progress-value">{{ progressValue }}%</output>
     </template>
 
-    <template v-else-if="slug === 'slider' || slug === 'overflow-menu'">
+    <template v-else-if="slug === 'slider' || slug === 'overflow-menu' || slug === 'task-row' || slug === 'chip-group'">
       <UiCheckbox v-model="disabled">
         Disabled
       </UiCheckbox>
