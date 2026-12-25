@@ -190,8 +190,48 @@ drafts, saves, and undo timing:
   changed since the draft began, show the other version and offer both.
 - **Undo.** Announce the change in a `role="status"` element that is always
   mounted, and put the Undo button outside it.
+- **Gestures.** Wrap a row in `UiRowActions` to add swipes and a context menu. See
+  [Row gestures](#row-gestures).
 - **Field size.** Use `size="lg"` for fields on phones. Its 16px text keeps iOS
   from zooming the page on focus.
+
+### Row gestures
+
+`UiRowActions` adds phone gestures to one row. Every gesture is off until you pass
+it, and all of them emit `select` with an action's id:
+
+```vue
+<UiRowActions
+  :label="`Actions for ${task.title}`"
+  :items="actions"
+  :swipe-right="{ id: 'toggle', label: task.done ? 'Reopen' : 'Complete' }"
+  :swipe-left="{ id: 'archive', label: 'Archive' }"
+  @select="run(task, $event)"
+>
+  <UiTaskRow v-model="task.done" :title="task.title" @edit="openTask(task)">
+    <template #actions>
+      <UiOverflowMenu
+        :label="`More actions for ${task.title}`"
+        :items="actions"
+        @select="run(task, $event)"
+      />
+    </template>
+  </UiTaskRow>
+</UiRowActions>
+```
+
+| Input | Result |
+| --- | --- |
+| Swipe right until the row has moved 120px, or 35% of its width if that is less | Runs `swipeRight` on release. Swipe back before letting go to cancel. |
+| Swipe left | Reveals the `swipeLeft` button. Only a tap on it runs the action. |
+| Long press, right click, menu key, or Shift+F10 | Opens a menu of `items`. |
+| The row's `UiOverflowMenu` | The same actions with no gesture. Always include it. |
+
+- Swipe and menu actions should be ones the reader can undo, such as complete and
+  archive. Confirm a permanent delete in a dialog.
+- Vertical scrolling, pinch zoom, and swipes that start within 24px of a screen
+  edge stay with the browser. Fields, links, and selected text keep its menu.
+- Your app moves focus when an action removes the focused row, such as to Undo.
 
 ## Themes
 

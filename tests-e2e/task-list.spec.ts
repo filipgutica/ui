@@ -106,14 +106,14 @@ test.describe('on a phone', () => {
     await expect(row(page, 'Call the dentist')).toBeVisible()
   })
 
-  test('undoes a delete, moving focus to Undo and then to the restored row', async ({ page }) => {
+  test('undoes an archive from the edit sheet, moving focus to Undo and then to the restored row', async ({ page }) => {
     await page.goto(url)
     await row(page, 'Return library books').locator('.fg-task-row__edit').tap()
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).tap()
+    await page.getByRole('dialog').getByRole('button', { name: 'Archive' }).tap()
     await expect(row(page, 'Return library books')).toHaveCount(0)
     const undo = page.getByRole('button', { name: 'Undo', exact: true })
     await expect(undo).toBeFocused()
-    await expect(page.locator('.task-list-example > [role="status"]')).toHaveText('Deleted Return library books')
+    await expect(page.locator('.task-list-example > [role="status"]')).toHaveText('Archived Return library books')
     await undo.tap()
     await expect(row(page, 'Return library books').locator('.fg-task-row__edit')).toBeFocused()
   })

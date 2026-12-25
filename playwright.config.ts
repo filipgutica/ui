@@ -29,7 +29,7 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testMatch: ['dialog.spec.ts', 'drawer.spec.ts', 'capture-viewer.spec.ts', 'site-contents.spec.ts', 'task-list.spec.ts'],
+      testMatch: ['dialog.spec.ts', 'drawer.spec.ts', 'capture-viewer.spec.ts', 'site-contents.spec.ts', 'task-list.spec.ts', 'row-actions.spec.ts'],
     },
   ],
   webServer: {

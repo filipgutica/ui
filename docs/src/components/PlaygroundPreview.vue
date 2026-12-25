@@ -26,6 +26,7 @@ import {
   UiQuickEntry,
   UiRadioCard,
   UiRadioCardGroup,
+  UiRowActions,
   UiScore,
   UiSegmentedControl,
   UiSelect,
@@ -110,6 +111,16 @@ const due = ref('none')
 const taskDraft = ref('')
 const lastAdded = ref('')
 const editCount = ref(0)
+const rowItems = computed(() => [
+  { id: 'edit', label: 'Edit' },
+  { id: 'toggle', label: checked.value ? 'Reopen' : 'Complete' },
+  { id: 'archive', label: 'Archive' },
+])
+const lastAction = ref('')
+const runRowAction = (id: string): void => {
+  if (id === 'toggle') checked.value = !checked.value
+  lastAction.value = id
+}
 
 type CodeLanguage = 'vue' | 'typescript' | 'javascript' | 'json' | 'yaml' | 'css' | 'html' | 'bash' | 'text'
 
@@ -556,6 +567,33 @@ const codeExample = computed(() => language === 'bash' && codeVariant === 'compa
           {{ editCount ? `Edit pressed ${editCount} times` : 'Today, 5:00 PM' }}
         </template>
       </UiTaskRow>
+
+      <UiRowActions
+        v-else-if="slug === 'row-actions'"
+        label="Actions for Book the dentist"
+        :items="rowItems"
+        :swipe-right="{ id: 'toggle', label: checked ? 'Reopen' : 'Complete' }"
+        :swipe-left="{ id: 'archive', label: 'Archive' }"
+        :disabled="disabled"
+        @select="runRowAction"
+      >
+        <UiTaskRow
+          v-model="checked"
+          title="Book the dentist"
+          @edit="runRowAction('edit')"
+        >
+          <template #meta>
+            {{ lastAction ? `Last action: ${lastAction}` : 'Swipe, hold, or right click' }}
+          </template>
+          <template #actions>
+            <UiOverflowMenu
+              label="More actions for Book the dentist"
+              :items="rowItems"
+              @select="runRowAction"
+            />
+          </template>
+        </UiTaskRow>
+      </UiRowActions>
 
       <UiQuickEntry
         v-else-if="slug === 'quick-entry'"

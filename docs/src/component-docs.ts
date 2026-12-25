@@ -814,6 +814,43 @@ export const componentDocs: ComponentDoc[] = [
     },
   },
   {
+    category: 'Actions',
+    slug: 'row-actions',
+    name: 'UiRowActions',
+    title: 'Row actions',
+    summary: 'Adds swipes and a context menu to one row of a list.',
+    usage: [
+      'Wrap one row, such as UiTaskRow. Pass only the gestures the list needs; each is off by default.',
+      'Always put a UiOverflowMenu with the same items in the row. Gestures are shortcuts that some readers cannot find or use.',
+      'A right swipe runs its action on release past a threshold. Use an action that can be undone, and show Undo.',
+      'A left swipe only reveals its button, however far it goes. A tap on the button runs the action.',
+      'A long press, a right click, the menu key, or Shift+F10 opens the menu.',
+      'Swipes answer to touch and pen. They ignore a touch that starts within 24px of a screen edge, so the browser\'s back swipe works.',
+      'Fields, links, and selected text keep the browser\'s own menu.',
+      'Never delete for good from a swipe. Confirm that in a dialog.',
+      'If an action removes the row while it has focus, move focus in the application, such as to Undo.',
+    ],
+    props: [
+      { name: 'label', required: true, type: 'string', description: 'Accessible name of the menu.' },
+      { name: 'items', required: false, type: 'readonly UiOverflowMenuItem[]', default: '[]', description: 'The menu, in the same form as UiOverflowMenu: { id, label, tone?, disabled? }. An empty list turns the menu off.' },
+      { name: 'swipeRight', required: false, type: 'UiRowSwipe', description: '{ id, label } of the action a right swipe runs.' },
+      { name: 'swipeLeft', required: false, type: 'UiRowSwipe', description: '{ id, label } of the button a left swipe reveals.' },
+      { name: 'disabled', required: false, type: 'boolean', default: 'false', description: 'Turns off the swipes and the menu. The row inside stays enabled.' },
+    ],
+    slots: [
+      { name: 'default', type: 'unknown', description: 'The row.' },
+      { name: 'icon', type: '{ id: string }', description: 'A 16px decorative icon for an action, by id.' },
+    ],
+    events: [
+      { name: 'select', type: 'string', description: 'Emits the id of the chosen action. From the menu, it emits after the menu closes and focus is back in the row.' },
+    ],
+    example: {
+      title: 'Task with gestures',
+      description: 'Swipe right to complete, swipe left for Archive, or hold the row for the menu. The menu button does the same.',
+      code: `<UiRowActions\n  :label="\`Actions for \${task.title}\`"\n  :items="actions"\n  :swipe-right="{ id: 'toggle', label: task.done ? 'Reopen' : 'Complete' }"\n  :swipe-left="{ id: 'archive', label: 'Archive' }"\n  @select="run(task, $event)"\n>\n  <UiTaskRow v-model="task.done" :title="task.title" @edit="openTask(task)">\n    <template #actions>\n      <UiOverflowMenu\n        :label="\`More actions for \${task.title}\`"\n        :items="actions"\n        @select="run(task, $event)"\n      />\n    </template>\n  </UiTaskRow>\n</UiRowActions>`,
+    },
+  },
+  {
     category: 'Layout',
     slug: 'stat-tile',
     name: 'UiStatTile',
