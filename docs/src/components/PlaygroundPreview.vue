@@ -106,7 +106,7 @@ const dueItems = [
   { value: 'today', label: 'Today', detail: 'Fri, Dec 25, 5:00 PM', datetime: '2026-12-25T17:00' },
   { value: 'tomorrow', label: 'Tomorrow', detail: 'Sat, Dec 26, 9:00 AM', datetime: '2026-12-26T09:00' },
 ]
-const due = ref<string | undefined>('none')
+const due = ref('none')
 const taskDraft = ref('')
 const lastAdded = ref('')
 const editCount = ref(0)
@@ -572,10 +572,11 @@ const codeExample = computed(() => language === 'bash' && codeVariant === 'compa
 
       <UiChipGroup
         v-else-if="slug === 'chip-group'"
-        v-model="due"
+        :model-value="due"
         label="Due"
         :items="dueItems"
         :disabled="disabled"
+        @update:model-value="due = $event ?? 'none'"
       />
 
       <UiStatTile

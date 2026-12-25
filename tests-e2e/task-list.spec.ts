@@ -29,6 +29,9 @@ test.describe('on a phone', () => {
     await expect(field(page)).toHaveValue('Third')
     expect(await page.evaluate(() => (window as unknown as { blurs: number }).blurs)).toBe(0)
     await expect(row(page, 'First')).toBeVisible()
+    // Pressing the chosen preset again goes back to the visible reset.
+    await page.getByRole('button', { name: /^Tomorrow/ }).tap()
+    await page.getByRole('button', { name: /^Tomorrow/ }).tap()
     await expect(row(page, 'Second').locator('.fg-task-row__meta')).toContainText('9:00 AM')
     await expect(page.getByRole('button', { name: 'No date' })).toHaveAttribute('aria-pressed', 'true')
   })
@@ -65,6 +68,9 @@ test.describe('on a phone', () => {
       expect(await input.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(16)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    // The hidden "Edit" text stays in its row, so a list that scrolls on its own adds nothing to the page.
+    expect(await page.locator('.fg-task-row__verb').first().evaluate(verb =>
+      (verb as HTMLElement).offsetParent?.className)).toBe('fg-task-row__edit')
   })
 
   test('keeps an unsaved edit across a close, and offers both versions after a change elsewhere', async ({ page }) => {
@@ -82,6 +88,9 @@ test.describe('on a phone', () => {
     await edit.tap()
     await expect(sheet.getByLabel('Title')).toHaveValue('Call the dentist')
     await expect(sheet.getByRole('status')).toContainText('Book the dentist for both kids')
+    // Return must not save over the other version before the reader chooses one.
+    await sheet.getByLabel('Title').press('Enter')
+    await expect(sheet.getByRole('button', { name: 'Keep mine' })).toBeVisible()
     await sheet.getByRole('button', { name: 'Keep mine' }).tap()
     await sheet.getByRole('button', { name: 'Save' }).tap()
     await expect(row(page, 'Call the dentist')).toBeVisible()
@@ -118,8 +127,13 @@ test.describe('on a phone', () => {
       return Math.round(box.y + box.height)
     }
     expect(await bottom()).toBe(844)
+    const date = sheet.getByLabel('Date')
+    await date.focus()
     await setViewport({ height: 300, scale: 1 })
     await expect.poll(bottom).toBe(300)
+    const [dateBox, bodyBox] = [(await date.boundingBox())!, (await sheet.locator('.fg-dialog__body').boundingBox())!]
+    // Scrolling lands on whole pixels, so allow one.
+    expect(dateBox.y + dateBox.height, 'the focused field stays in view').toBeLessThanOrEqual(bodyBox.y + bodyBox.height + 1)
     expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(0)
     const saveBox = (await save.boundingBox())!
     expect(saveBox.y + saveBox.height).toBeLessThanOrEqual(300)

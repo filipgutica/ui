@@ -64,10 +64,10 @@ const presets = [
     { label: 'Next week', due: `${day(7)}T09:00` },
   ].map(({ label, due }) => ({ value: due, label, detail: formatDue(due), datetime: due })),
 ]
-const preset = ref<string | undefined>('none')
+const preset = ref('none')
 const failNext = ref(false)
 const add = (title: string): void => {
-  const due = preset.value === undefined || preset.value === 'none' ? '' : preset.value
+  const due = preset.value === 'none' ? '' : preset.value
   // A failed save stays as a row, so it never overwrites the text being typed next.
   tasks.value.unshift({ id: nextId++, title, due, done: false, saved: !failNext.value })
   failNext.value = false
@@ -105,7 +105,8 @@ const cancel = (): void => {
 }
 const save = (): void => {
   const [task, values] = [editing.value, editDraft.value]
-  if (!task || !values?.title.trim()) return
+  // Enter still submits the form while the footer asks which version to keep.
+  if (!task || conflict.value || !values?.title.trim()) return
   task.title = values.title.trim()
   task.due = dueOf(values)
   cancel()
@@ -199,9 +200,10 @@ const changeElsewhere = (): void => {
         @submit="add"
       >
         <UiChipGroup
-          v-model="preset"
+          :model-value="preset"
           label="Due"
           :items="presets"
+          @update:model-value="preset = $event ?? 'none'"
         />
       </UiQuickEntry>
 

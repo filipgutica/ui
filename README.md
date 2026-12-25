@@ -165,7 +165,12 @@ adds search, undo, and an edit sheet from `UiInput`, `UiAlert`, and `UiDialog`.
 
 ```vue
 <UiQuickEntry v-model="draft" label="New task" add-label="Add task" @submit="addTask">
-  <UiChipGroup v-model="due" label="Due" :items="presets" />
+  <UiChipGroup
+    :model-value="due"
+    label="Due"
+    :items="presets"
+    @update:model-value="due = $event ?? 'none'"
+  />
 </UiQuickEntry>
 <ul aria-label="Tasks">
   <li v-for="task in tasks" :key="task.id">

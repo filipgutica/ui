@@ -51,6 +51,8 @@
   }
 
   .fg-task-row__edit {
+    /* Holds the hidden verb, which would otherwise escape a list that scrolls on its own. */
+    position: relative;
     display: grid;
     min-width: 0;
     min-height: var(--fg-task-row-target);

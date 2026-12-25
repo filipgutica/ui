@@ -21,11 +21,17 @@ export const useKeyboardInset = (target: Readonly<Ref<HTMLElement | null | undef
       element.style.setProperty('--fg-keyboard-inset', `${inset}px`)
       element.style.setProperty('--fg-visible-height', `${zoomed ? window.innerHeight : viewport.height}px`)
     }
+    // The sheet shrinks after the field takes focus, so bring that field back above the footer.
+    const onResize = (): void => {
+      update()
+      const focused = document.activeElement
+      if (focused !== element && element.contains(focused)) focused?.scrollIntoView({ block: 'nearest' })
+    }
     update()
-    viewport.addEventListener('resize', update)
+    viewport.addEventListener('resize', onResize)
     viewport.addEventListener('scroll', update)
     stop = () => {
-      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('resize', onResize)
       viewport.removeEventListener('scroll', update)
       stop = () => {}
     }

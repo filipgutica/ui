@@ -2,7 +2,6 @@
   <div
     class="fg-task-row"
     :data-done="modelValue ? 'true' : undefined"
-    :data-disabled="disabled ? 'true' : undefined"
   >
     <CheckboxRoot
       class="fg-task-row__check"
