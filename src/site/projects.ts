@@ -12,6 +12,7 @@ export type SiteProjectId =
   | 'workbench'
   | 'filip-stack'
   | 'ui'
+  | 'react-ui'
   | 'design-system'
 
 export interface SiteProject {
