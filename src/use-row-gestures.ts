@@ -30,6 +30,10 @@ export const keepsNativeMenu = (target: EventTarget | null, root: HTMLElement): 
   return selection !== null && !selection.isCollapsed && selection.containsNode(root, true)
 }
 
+/** A menu that is open inside the row, such as UiOverflowMenu, takes its own presses. */
+export const inOpenMenu = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest('[role="menu"]') !== null
+
 interface Touch {
   id: number
   x: number
@@ -38,6 +42,8 @@ interface Touch {
   from: number
   phase: 'undecided' | 'swiping' | 'ignored' | 'pressed'
   nearEdge: boolean
+  /** When a held touch starts selecting text, for content that keeps selection. */
+  selectsAt: number
 }
 
 /**
@@ -56,6 +62,7 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
 
   const endTouch = (): void => {
     clearTimeout(pressTimer)
+    document.removeEventListener('pointerdown', onSecondFinger, true)
     touch = undefined
     dragging.value = false
     armed.value = false
@@ -68,10 +75,22 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
     endTouch()
     settle(false)
   }
+  // The gesture ends with nothing done, and the row goes back to where the touch found it.
+  const abandon = (): void => {
+    if (!touch) return
+    const { from } = touch
+    endTouch()
+    settle(from < 0)
+  }
+  // A second finger anywhere means a pinch or a slip.
+  function onSecondFinger(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse' && !event.isPrimary && touch?.phase !== 'pressed') abandon()
+  }
   const ignoreReleaseClick = (): void => { ignoreClicksUntil = performance.now() + RELEASE_CLICK_MS }
 
   const onPointerdown = (event: PointerEvent): void => {
     ignoreClicksUntil = 0
+    if (inOpenMenu(event.target)) return
     if (event.target instanceof Element && event.target.closest('.fg-row-actions__reveal')) return
     if (event.pointerType === 'mouse') {
       if (revealed.value && event.button === 0) {
@@ -80,14 +99,9 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
       }
       return
     }
-    // A second finger is a pinch, so the first one's gesture ends with nothing done.
-    if (!event.isPrimary) {
-      const wasRevealed = revealed.value
-      endTouch()
-      settle(wasRevealed)
-      return
-    }
+    if (!event.isPrimary || !root.value) return
     if (event.target instanceof Element && event.target.closest(NATIVE_FIELDS)) return
+    const native = keepsNativeMenu(event.target, root.value)
     touch = {
       id: event.pointerId,
       x: event.clientX,
@@ -95,8 +109,10 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
       from: offset.value,
       phase: 'undecided',
       nearEdge: event.clientX < SCREEN_EDGE || event.clientX > window.innerWidth - SCREEN_EDGE,
+      selectsAt: native ? event.timeStamp + LONG_PRESS_MS : Infinity,
     }
-    if (!revealed.value && allows('press') && root.value && !keepsNativeMenu(event.target, root.value)) {
+    document.addEventListener('pointerdown', onSecondFinger, true)
+    if (!revealed.value && allows('press') && !native) {
       pressTimer = setTimeout(() => {
         if (touch) touch.phase = 'pressed'
         onLongPress(event)
@@ -110,8 +126,9 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
     if (touch.phase === 'undecided') {
       if (Math.hypot(dx, dy) < SLOP) return
       clearTimeout(pressTimer)
+      const selecting = event.timeStamp > touch.selectsAt
       const wanted = touch.from < 0 || allows(dx > 0 ? 'right' : 'left')
-      touch.phase = !touch.nearEdge && wanted && Math.abs(dx) > Math.abs(dy) ? 'swiping' : 'ignored'
+      touch.phase = !touch.nearEdge && !selecting && wanted && Math.abs(dx) > Math.abs(dy) ? 'swiping' : 'ignored'
     }
     if (touch.phase !== 'swiping') return
     dragging.value = true
@@ -121,7 +138,7 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
     // A swipe that starts on a revealed row only closes it.
     const most = touch.from < 0 || !allows('right') ? 0 : width
     offset.value = Math.min(most, Math.max(allows('left') ? -revealWidth() : 0, moved))
-    armed.value = offset.value > 0 && offset.value >= Math.min(144, Math.max(72, width * 0.35))
+    armed.value = offset.value > 0 && offset.value >= Math.min(120, width * 0.35)
   }
 
   const onPointerup = (event: PointerEvent): void => {
@@ -150,10 +167,7 @@ export const useRowGestures = ({ root, allows, revealWidth, onSwipeRight, onLong
 
   // The browser took the touch, to scroll or zoom.
   const onPointercancel = (event: PointerEvent): void => {
-    if (touch?.id !== event.pointerId) return
-    const { from } = touch
-    endTouch()
-    settle(from < 0)
+    if (touch?.id === event.pointerId) abandon()
   }
 
   const onClickCapture = (event: MouseEvent): void => {

@@ -222,7 +222,7 @@ it, and all of them emit `select` with an action's id:
 
 | Input | Result |
 | --- | --- |
-| Swipe right past the threshold | Runs `swipeRight` on release. Swipe back before letting go to cancel. |
+| Swipe right until the row has moved 120px, or 35% of its width if that is less | Runs `swipeRight` on release. Swipe back before letting go to cancel. |
 | Swipe left | Reveals the `swipeLeft` button. Only a tap on it runs the action. |
 | Long press, right click, menu key, or Shift+F10 | Opens a menu of `items`. |
 | The row's `UiOverflowMenu` | The same actions with no gesture. Always include it. |

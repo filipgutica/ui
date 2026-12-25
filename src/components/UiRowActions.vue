@@ -2,7 +2,7 @@
 import { DropdownMenuContent, DropdownMenuPortal, DropdownMenuRoot } from 'reka-ui'
 import { onScopeDispose, ref, shallowRef, useTemplateRef, watch } from 'vue'
 
-import { keepsNativeMenu, useRowGestures } from '../use-row-gestures.js'
+import { inOpenMenu, keepsNativeMenu, useRowGestures } from '../use-row-gestures.js'
 import MenuRows from './MenuRows.vue'
 
 import type { UiOverflowMenuItem } from './UiOverflowMenu.vue'
@@ -56,7 +56,9 @@ let selectedId: string | undefined
 const FOCUSABLE = 'button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])'
 const openMenu = (x: number, y: number, target: EventTarget | null): void => {
   if (menuOpen.value) return
-  close()
+  // Only a revealed row. Closing also ends the touch, and a long press still needs it, to ignore the
+  // click when the finger lifts.
+  if (revealed.value) close()
   const pressed = target instanceof Element ? target.closest<HTMLElement>(FOCUSABLE) : null
   opener = pressed && root.value?.contains(pressed) ? pressed : root.value?.querySelector<HTMLElement>(FOCUSABLE) ?? null
   point.value = { x, y }
@@ -84,16 +86,17 @@ const { offset, dragging, armed, revealed, close, claimPress, listeners, onClick
   onLongPress: ({ clientX, clientY, target }) => openMenu(clientX, clientY, target),
 })
 
+const hasMenuFor = (target: EventTarget | null): boolean =>
+  !disabled && items.length > 0 && root.value !== null && !inOpenMenu(target) && !keepsNativeMenu(target, root.value)
 const onContextmenu = (event: MouseEvent): void => {
-  if (disabled || !items.length || !root.value || keepsNativeMenu(event.target, root.value)) return
+  if (!hasMenuFor(event.target)) return
   event.preventDefault()
   if (claimPress()) openMenu(event.clientX, event.clientY, event.target)
 }
 // Safari sends no contextmenu event for these keys.
 const onKeydown = (event: KeyboardEvent): void => {
   const menuKey = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')
-  if (!menuKey || disabled || !items.length || !(event.target instanceof HTMLElement)) return
-  if (root.value && keepsNativeMenu(event.target, root.value)) return
+  if (!menuKey || !(event.target instanceof HTMLElement) || !hasMenuFor(event.target)) return
   event.preventDefault()
   const { left, bottom } = event.target.getBoundingClientRect()
   openMenu(left, bottom, event.target)
@@ -113,7 +116,8 @@ watch([offset, dragging], ([x, moving]) => {
   else settleTimer = setTimeout(() => { displaced.value = false }, 250)
 })
 onScopeDispose(() => clearTimeout(settleTimer))
-watch(() => disabled, (off) => { if (off) close() })
+// A row that loses its action while it is revealed would stay shifted beside nothing.
+watch(() => disabled || !swipeLeft, (off) => { if (off) close() })
 </script>
 
 <template>

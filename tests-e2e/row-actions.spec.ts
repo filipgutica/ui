@@ -9,7 +9,7 @@ const check = (page: Page, title = 'Book the dentist') => page.getByRole('checkb
 const edit = (page: Page, title = 'Book the dentist') => row(page, title).locator('.fg-task-row__edit')
 const archive = (page: Page) => row(page).getByRole('button', { name: 'Archive', exact: true })
 const end = (page: Page) => row(page).locator('.fg-row-actions__end')
-const menu = (page: Page) => page.getByRole('menu', { name: 'Actions for Book the dentist' })
+const menu = (page: Page) => page.getByRole('menu', { name: 'Actions for Book the dentist', exact: true })
 const content = (page: Page) => row(page).locator('.fg-row-actions__content')
 
 interface Drag { by: [number, number], from?: number, hold?: number, back?: number, release?: boolean }
@@ -17,7 +17,7 @@ interface Drag { by: [number, number], from?: number, hold?: number, back?: numb
 /**
  * Drags one finger from `from` px into the element. Chromium gets real touches, so its own scrolling
  * and click-on-release take part. Playwright cannot drag a finger in WebKit, so there it sends the
- * same pointer events, and the click, itself.
+ * same pointer events itself, and the click that follows a finger that did not travel.
  */
 const drag = async (page: Page, target: Locator, { by: [dx, dy], from = 100, hold = 0, back = 0, release = true }: Drag) => {
   await target.scrollIntoViewIfNeeded()
@@ -45,7 +45,7 @@ const drag = async (page: Page, target: Locator, { by: [dx, dy], from = 100, hol
     if (moves) for (const [px, py] of steps) send('pointermove', px!, py!)
     if (!release) return
     send('pointerup', x, y)
-    start.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+    if (!moves) start.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
   }, { x, y, steps, hold, moves: Boolean(dx || dy), release })
 }
 
@@ -68,6 +68,82 @@ test.describe('on a phone', () => {
     await expect(page.getByRole('dialog', { name: 'Edit task' }), 'a tap right after a swipe still opens the task').toBeVisible()
   })
 
+  test('toggles once when a swipe starts on the check, even if a click trails it', async ({ page }) => {
+    await drag(page, check(page), { by: [200, 0], from: 22 })
+    await check(page).evaluate(element => element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })))
+    await expect(check(page)).toBeChecked()
+    await check(page).tap()
+    await expect(check(page), 'only the trailing click is swallowed').not.toBeChecked()
+  })
+
+  test('drops the gesture when a second finger lands anywhere', async ({ page }) => {
+    await drag(page, edit(page), { by: [200, 0], release: false })
+    await expect(row(page).locator('.fg-row-actions__commit')).toHaveAttribute('data-armed')
+    await page.getByRole('heading', { level: 1 }).evaluate(element => element.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, pointerId: 99, pointerType: 'touch', isPrimary: false })))
+    await expect(content(page)).not.toHaveAttribute('style', /translate/)
+    await edit(page).evaluate(element => element.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerType: 'touch', isPrimary: true })))
+    await expect(check(page)).not.toBeChecked()
+  })
+
+  for (const landing of ['the next row', 'the heading'] as const) {
+    test(`does nothing when two real fingers touch a row and ${landing}, and leaves the next tap alone`, async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'WebKit has no real touch input under test')
+      const other = landing === 'the heading'
+        ? page.getByRole('heading', { level: 1 })
+        : page.locator('[data-task]').filter({ hasNotText: 'Book the dentist' }).first().locator('.fg-task-row__edit')
+      await edit(page).scrollIntoViewIfNeeded()
+      const [first, second] = [(await edit(page).boundingBox())!, (await other.boundingBox())!]
+      const [x, y] = [first.x + 60, first.y + first.height / 2]
+      const finger = { x: second.x + 60, y: second.y + second.height / 2, id: 2 }
+      expect(finger.y, 'the second finger is on screen').toBeGreaterThan(0)
+      const checked = page.getByRole('checkbox', { checked: true })
+      const before = await checked.count()
+      const session = await page.context().newCDPSession(page)
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number, y: number, id: number }[]) =>
+        session.send('Input.dispatchTouchEvent', { type, touchPoints })
+      const untouched = async () => {
+        await expect(page.getByRole('menu')).toHaveCount(0)
+        await expect(page.getByRole('dialog')).toBeHidden()
+        await expect(page.locator('.fg-row-actions__content[style*="translate"]')).toHaveCount(0)
+        await expect(checked).toHaveCount(before)
+      }
+
+      // Mid-swipe, past the threshold.
+      await touch('touchStart', [{ x, y, id: 1 }])
+      for (const dx of [20, 60, 100, 150]) await touch('touchMove', [{ x: x + dx, y, id: 1 }])
+      await expect(row(page).locator('.fg-row-actions__commit')).toHaveAttribute('data-armed')
+      await touch('touchStart', [{ x: x + 150, y, id: 1 }, finger])
+      await touch('touchEnd', [])
+      await untouched()
+
+      // Mid-press, and both at once: neither row opens its menu.
+      await touch('touchStart', [{ x, y, id: 1 }])
+      await touch('touchStart', [{ x, y, id: 1 }, finger])
+      await page.waitForTimeout(650)
+      await touch('touchEnd', [])
+      await untouched()
+      await touch('touchStart', [{ x, y, id: 1 }, finger])
+      await page.waitForTimeout(650)
+      await touch('touchEnd', [])
+      await untouched()
+
+      await check(page).tap()
+      await expect(check(page)).toBeChecked()
+    })
+  }
+
+  test('leaves the row\'s own open menu alone', async ({ page }) => {
+    await row(page).getByRole('button', { name: 'More actions for Book the dentist' }).tap()
+    const item = page.getByRole('menuitem', { name: 'Edit' })
+    await drag(page, item, { by: [-60, 0], from: 80, release: false })
+    await expect(content(page)).not.toHaveAttribute('style', /translate/)
+    await item.dispatchEvent('contextmenu')
+    // By attribute: a second menu would hide this one from role queries.
+    await expect(page.locator('[role="menu"]')).toHaveCount(1)
+    await expect(menu(page)).toHaveCount(0)
+  })
+
   test('does nothing when a right swipe is short or taken back', async ({ page }) => {
     await drag(page, edit(page), { by: [60, 0] })
     await drag(page, edit(page), { by: [200, 0], back: 160 })
@@ -77,6 +153,7 @@ test.describe('on a phone', () => {
   })
 
   test('only reveals Archive on a full left swipe, and archives on a tap', async ({ page }) => {
+    await check(page).tap()
     await expect(end(page)).toHaveAttribute('inert')
     await drag(page, edit(page), { by: [-280, 0], from: 290 })
     await expect(archive(page)).toBeInViewport({ ratio: 1 })
@@ -90,7 +167,7 @@ test.describe('on a phone', () => {
     await row(page).getByRole('button', { name: 'More actions for Book the dentist' }).tap()
     await page.getByRole('menuitem', { name: 'Restore' }).tap()
     await page.getByRole('button', { name: 'Back to all tasks' }).tap()
-    await expect(row(page)).toBeVisible()
+    await expect(check(page), 'a restored task keeps its done state').toBeChecked()
   })
 
   test('closes a revealed row on a row tap, an outside tap, Escape, and a swipe back', async ({ page }) => {
@@ -185,7 +262,7 @@ test('opens the menu from the keyboard and a right click, and returns focus', as
   await expect(page.getByRole('button', { name: 'Undo', exact: true }), 'focus follows the row that left').toBeFocused()
 })
 
-test('never swipes with a mouse, and keeps the native menu for selected text', async ({ page }) => {
+test('never swipes with a mouse, and keeps the native menu for selected text and fields', async ({ page }) => {
   await page.goto(url)
   const box = (await edit(page).boundingBox())!
   await page.mouse.move(box.x + 20, box.y + 20)
@@ -202,6 +279,10 @@ test('never swipes with a mouse, and keeps the native menu for selected text', a
   expect(await prevented()).toBe(false)
   await page.evaluate(() => window.getSelection()?.removeAllRanges())
   expect(await prevented()).toBe(true)
+  expect(await content(page).evaluate((element) => {
+    const field = element.appendChild(document.createElement('input'))
+    return !field.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+  })).toBe(false)
 })
 
 test('shows the row\'s own menu whole inside the wrapper', async ({ page }) => {
