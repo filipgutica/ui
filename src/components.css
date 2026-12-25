@@ -1,6 +1,7 @@
 @import './components/breadcrumbs.css';
 @import './components/drawer.css';
 @import './components/overflow-menu.css';
+@import './components/task-controls.css';
 @import './components/tabs.css';
 
 @layer components {
@@ -559,6 +560,10 @@
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 2.5l7 7m0-7l-7 7' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   @media (hover: hover) { .fg-input[type="search"]:where(:not(:disabled))::-webkit-search-cancel-button:hover { background: var(--color-text); } }
+
+  /* iOS centres a date or time and sizes the field to its own text; keep the field's own box. */
+  .fg-input:is([type="date"], [type="time"]) { min-width: 0; -webkit-appearance: none; appearance: none; }
+  .fg-input::-webkit-date-and-time-value { text-align: start; }
 
   .fg-field {
     display: grid;
@@ -1238,6 +1243,9 @@
   .fg-dialog__content[data-variant="viewer"] .fg-dialog__body { overscroll-behavior: contain; }
   /* Inset: the dialog clips the body's edges. */
   .fg-dialog__content[data-variant="viewer"] .fg-dialog__body:focus-visible { outline-offset: calc(var(--focus-width) * -1); }
+  /* Edit: the form scrolls between the title and the actions, however little height a keyboard leaves. */
+  .fg-dialog__content[data-variant="edit"] { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .fg-dialog__content[data-variant="edit"] .fg-dialog__body { overscroll-behavior: contain; }
   .fg-image-viewer__image {
     display: block;
     width: 100%;
@@ -1340,6 +1348,11 @@
       width: 100%;
       max-width: none;
       max-height: calc(100dvh - var(--space-4));
+    }
+    /* UiDialog sets both properties while the sheet is open (use-keyboard-inset.ts). */
+    .fg-dialog__content[data-variant="edit"] {
+      bottom: var(--fg-keyboard-inset, 0px);
+      max-height: calc(var(--fg-visible-height, 100dvh) - var(--space-4));
     }
   }
 
