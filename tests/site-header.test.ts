@@ -230,7 +230,7 @@ describe('site header project list', () => {
 describe('SiteProjectId', () => {
   // Every built-in id, typed. `satisfies` fails typecheck on an id outside the union, and
   // `everyId` fails it when the union has an id this list lacks.
-  const ids = ['annoterm', 'wtree', 'devps', 'pluginbench', 'workbench', 'filip-stack', 'ui', 'design-system'] as const satisfies readonly SiteProjectId[]
+  const ids = ['annoterm', 'wtree', 'devps', 'pluginbench', 'workbench', 'filip-stack', 'ui', 'react-ui', 'design-system'] as const satisfies readonly SiteProjectId[]
   const everyId: [Exclude<SiteProjectId, (typeof ids)[number]>] extends [never] ? true : false = true
 
   it('lists exactly the ids in projects.json', () => {
