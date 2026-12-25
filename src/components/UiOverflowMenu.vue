@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import {
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuRoot,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'reka-ui'
-import { computed, ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+
+import MenuRows from './MenuRows.vue'
 
 export interface UiOverflowMenuItem {
   /** Emitted by `select` when the item runs. */
@@ -38,16 +38,6 @@ defineSlots<{
 
 const root = useTemplateRef<HTMLElement>('root')
 const open = ref(false)
-
-// Destructive items go last, after one separator, whatever order the caller passes.
-const rows = computed(() => {
-  const actions = items.filter(item => item.tone !== 'danger')
-  const destructive = items.filter(item => item.tone === 'danger')
-  return [...actions, ...destructive].map((item, index) => ({
-    item,
-    separatorBefore: index > 0 && index === actions.length,
-  }))
-})
 
 // The menu button pattern opens on the last item from Up Arrow. Reka's trigger handles only
 // Enter, Space, and Down Arrow, so Up Arrow opens the menu here and moves focus once it mounts.
@@ -134,34 +124,20 @@ const emitSelected = (event: Event) => {
         @close-auto-focus="emitSelected"
         @keydown.tab="closeAfterTab"
       >
-        <template
-          v-for="{ item, separatorBefore } in rows"
-          :key="item.id"
+        <MenuRows
+          :items="items"
+          @choose="id => { selectedId = id }"
         >
-          <DropdownMenuSeparator
-            v-if="separatorBefore"
-            class="fg-overflow-menu__separator"
-          />
-          <DropdownMenuItem
-            as-child
-            :disabled="item.disabled === true"
-            :text-value="item.label"
-            @select="selectedId = item.id"
+          <template
+            v-if="$slots.icon"
+            #icon="{ item }"
           >
-            <button
-              type="button"
-              class="fg-overflow-menu__item"
-              :data-tone="item.tone"
-              :disabled="item.disabled"
-            >
-              <slot
-                name="icon"
-                :item="item"
-              />
-              {{ item.label }}
-            </button>
-          </DropdownMenuItem>
-        </template>
+            <slot
+              name="icon"
+              :item="item"
+            />
+          </template>
+        </MenuRows>
       </DropdownMenuContent>
     </DropdownMenuRoot>
   </div>

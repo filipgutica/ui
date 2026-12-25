@@ -249,9 +249,10 @@ pre,
 .task-list-undo > .fg-button { flex: none; }
 .task-list-form { display: grid; gap: var(--space-4); }
 .task-list-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-.task-list-delete { margin-inline-end: auto; }
+.task-list-archive { margin-inline-end: auto; }
+.task-list-archived { justify-self: start; }
 .task-list-try { display: grid; justify-items: start; gap: var(--space-3); }
-.playground-stage > :is(.fg-task-row, .fg-quick-entry, .fg-stat-tile) { width: 100%; max-width: 22rem; }
+.playground-stage > :is(.fg-row-actions, .fg-task-row, .fg-quick-entry, .fg-stat-tile) { width: 100%; max-width: 22rem; }
 
 .theme-picker { display: grid; grid-template-columns: 1fr; gap: var(--space-6); }
 .theme-picker h2 { margin: 0; }

@@ -44,6 +44,7 @@ const exportedComponents = [
   'UiQuickEntry',
   'UiRadioCard',
   'UiRadioCardGroup',
+  'UiRowActions',
   'UiScore',
   'UiSegmentedControl',
   'UiSelect',

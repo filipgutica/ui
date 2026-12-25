@@ -1,0 +1,71 @@
+@layer components {
+  .fg-row-actions { position: relative; min-width: 0; }
+  /* pan-y leaves vertical scrolling to the browser, so only a sideways drag reaches the row. */
+  .fg-row-actions[data-swipe] { touch-action: pan-y pinch-zoom; }
+  .fg-row-actions[data-displaced] { overflow: hidden; }
+
+  /* A long press must not also select the row's text. Fields and a row's note keep selection. */
+  @media (pointer: coarse) {
+    .fg-row-actions[data-menu] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+    .fg-row-actions[data-menu] :is(input, textarea, [contenteditable], .fg-task-row__note) {
+      -webkit-touch-callout: default;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+  }
+
+  .fg-row-actions__commit,
+  .fg-row-actions__end {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    overflow: hidden;
+    border-radius: var(--radius-inline);
+  }
+  .fg-row-actions__commit { left: 0; color: var(--color-text); background: var(--color-well); }
+  .fg-row-actions__commit[data-armed] { color: var(--color-accent-text); background: var(--color-accent); }
+  .fg-row-actions__end { right: 0; justify-content: flex-end; }
+
+  .fg-row-actions__action {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 5.5rem;
+    padding-inline: var(--space-4);
+    font-family: var(--font-ui);
+    font-size: var(--text-md);
+    font-weight: var(--weight-medium);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .fg-row-actions__action svg { flex: none; width: 1rem; height: 1rem; }
+  .fg-row-actions__reveal {
+    border: 1px solid transparent;
+    border-radius: var(--radius-inline);
+    color: var(--color-accent-text);
+    background: var(--color-accent);
+    cursor: pointer;
+  }
+  /* Inset: the row clips while its action shows. */
+  .fg-row-actions__reveal:focus-visible {
+    outline: var(--focus-width) solid var(--color-accent-text);
+    outline-offset: calc(var(--focus-width) * -2);
+  }
+
+  /* Above the page's own sticky bars, as a dialog's overlay is. */
+  .fg-row-actions__menu { z-index: 50; }
+
+  /* The row follows the finger at once, and glides only after it lifts. */
+  @media (prefers-reduced-motion: no-preference) {
+    .fg-row-actions[data-displaced]:not([data-dragging]) .fg-row-actions__content { transition: transform var(--duration) var(--ease-out); }
+    .fg-row-actions[data-displaced]:not([data-dragging]) :is(.fg-row-actions__commit, .fg-row-actions__end) { transition: width var(--duration) var(--ease-out); }
+  }
+
+  @media (forced-colors: active) {
+    .fg-row-actions__commit[data-armed],
+    .fg-row-actions__reveal { forced-color-adjust: none; color: HighlightText; background: Highlight; }
+    .fg-row-actions__reveal:focus-visible { outline-color: HighlightText; }
+  }
+}

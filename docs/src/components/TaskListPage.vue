@@ -9,16 +9,18 @@ import {
   UiDialog,
   UiField,
   UiInput,
+  UiOverflowMenu,
   UiQuickEntry,
+  UiRowActions,
   UiStatTile,
   UiSwitch,
   UiTaskRow,
 } from '../../../src/index.js'
 
 /** `due` is local time: '', '2026-12-25', or '2026-12-25T17:00'. */
-interface Task { id: number, title: string, due: string, done: boolean, saved: boolean }
+interface Task { id: number, title: string, due: string, done: boolean, archived: boolean, saved: boolean }
 interface Draft { title: string, date: string, time: string, base: Pick<Task, 'title' | 'due'> }
-type Filter = 'all' | 'today' | 'scheduled' | 'done'
+type Filter = 'all' | 'today' | 'scheduled' | 'done' | 'archived'
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 const day = (offset: number): string => {
@@ -33,10 +35,10 @@ const formatDue = (due: string): string => new Intl.DateTimeFormat('en-US', {
 }).format(new Date(due.includes('T') ? due : `${due}T00:00`))
 
 const tasks = ref<Task[]>([
-  { id: 1, title: 'Book the dentist', due: `${today}T17:00`, done: false, saved: true },
-  { id: 2, title: 'Buy milk, eggs, and the good bread from the bakery on the corner', due: day(1), done: false, saved: true },
-  { id: 3, title: 'Return library books', due: '', done: false, saved: true },
-  { id: 4, title: 'Water the plants', due: '', done: true, saved: true },
+  { id: 1, title: 'Book the dentist', due: `${today}T17:00`, done: false, archived: false, saved: true },
+  { id: 2, title: 'Buy milk, eggs, and the good bread from the bakery on the corner', due: day(1), done: false, archived: false, saved: true },
+  { id: 3, title: 'Return library books', due: '', done: false, archived: false, saved: true },
+  { id: 4, title: 'Water the plants', due: '', done: true, archived: false, saved: true },
 ])
 let nextId = 5
 
@@ -44,10 +46,11 @@ let nextId = 5
 const filter = ref<Filter>('all')
 const query = ref('')
 const matches: Record<Filter, (task: Task) => boolean> = {
-  all: () => true,
-  today: task => !task.done && task.due.startsWith(today),
-  scheduled: task => !task.done && task.due !== '',
-  done: task => task.done,
+  all: task => !task.archived,
+  today: task => !task.archived && !task.done && task.due.startsWith(today),
+  scheduled: task => !task.archived && !task.done && task.due !== '',
+  done: task => !task.archived && task.done,
+  archived: task => task.archived,
 }
 const tiles = computed(() => ([
   ['today', 'Today'], ['scheduled', 'Scheduled'], ['all', 'All'], ['done', 'Completed'],
@@ -69,7 +72,7 @@ const failNext = ref(false)
 const add = (title: string): void => {
   const due = preset.value === 'none' ? '' : preset.value
   // A failed save stays as a row, so it never overwrites the text being typed next.
-  tasks.value.unshift({ id: nextId++, title, due, done: false, saved: !failNext.value })
+  tasks.value.unshift({ id: nextId++, title, due, done: false, archived: false, saved: !failNext.value })
   failNext.value = false
   preset.value = 'none'
   filter.value = 'all'
@@ -118,35 +121,69 @@ const keepMine = (): void => {
   if (conflict.value && editDraft.value) editDraft.value.base = { title: conflict.value.title, due: conflict.value.due }
 }
 
+// Row actions. The swipes, the menu, and the visible menu button all run the same ids.
+const archivedCount = computed(() => tasks.value.filter(matches.archived).length)
+const swipeRightFor = (task: Task) => task.archived ? undefined : { id: 'toggle', label: task.done ? 'Reopen' : 'Complete' }
+const actionsFor = (task: Task) => task.archived
+  ? [{ id: 'archive', label: 'Restore' }]
+  : [
+      { id: 'edit', label: 'Edit' },
+      { id: 'toggle', label: task.done ? 'Reopen' : 'Complete' },
+      { id: 'archive', label: 'Archive' },
+    ]
+
 // Undo. The status text is always mounted, so a screen reader hears it change.
-const removed = ref<{ task: Task, index: number }>()
+const undoable = ref<{ id: number, message: string, revert: () => void }>()
 const status = ref('')
 const undoButton = useTemplateRef<InstanceType<typeof UiButton>>('undoButton')
-const remove = (): void => {
-  const index = tasks.value.findIndex(({ id }) => id === editingId.value)
-  const [task] = index < 0 ? [] : tasks.value.splice(index, 1)
-  if (!task) return
-  removed.value = { task, index }
-  status.value = `Deleted ${task.title}`
-  cancel()
+const focusUndo = (): void => {
+  if (undoButton.value?.$el instanceof HTMLElement) undoButton.value.$el.focus()
 }
 const focusEdit = (id: number | undefined): void => {
   document.querySelector<HTMLElement>(`[data-task="${id}"] .fg-task-row__edit`)?.focus()
 }
-const undo = async (): Promise<void> => {
-  if (!removed.value) return
-  const { task, index } = removed.value
-  tasks.value.splice(index, 0, task)
-  removed.value = undefined
-  status.value = `Restored ${task.title}`
+const change = async (task: Task, message: string, apply: () => void, revert: () => void): Promise<void> => {
+  const row = document.querySelector(`[data-task="${task.id}"]`)
+  const hadFocus = row?.contains(document.activeElement)
+  apply()
+  undoable.value = { id: task.id, message, revert }
+  status.value = message
   await nextTick()
-  focusEdit(task.id)
+  // Focus moves only when it was in a row that left the list.
+  if (hadFocus && !row?.isConnected) focusUndo()
+}
+const setDone = (task: Task, done: boolean): Promise<void> => change(
+  task, `${done ? 'Completed' : 'Reopened'} ${task.title}`,
+  () => { task.done = done }, () => { task.done = !done },
+)
+const setArchived = (task: Task, archived: boolean): Promise<void> => change(
+  task, `${archived ? 'Archived' : 'Restored'} ${task.title}`,
+  () => { task.archived = archived }, () => { task.archived = !archived },
+)
+const run = (task: Task, action: string): void => {
+  if (action === 'edit') edit(task)
+  if (action === 'toggle') void setDone(task, !task.done)
+  if (action === 'archive') void setArchived(task, !task.archived)
+}
+const archiveEdited = (): void => {
+  const task = editing.value
+  cancel()
+  if (task) void setArchived(task, true)
+}
+const undo = async (): Promise<void> => {
+  if (!undoable.value) return
+  const { id, message, revert } = undoable.value
+  revert()
+  undoable.value = undefined
+  status.value = `Undid: ${message}`
+  await nextTick()
+  focusEdit(id)
 }
 // Safari does not focus a tapped button, so the dialog has nothing to return focus to.
 const onSheetClosed = (event: Event): void => {
   event.preventDefault()
-  if (editing.value) focusEdit(editing.value.id)
-  else if (undoButton.value?.$el instanceof HTMLElement) undoButton.value.$el.focus()
+  if (visible.value.some(({ id }) => id === editingId.value)) focusEdit(editingId.value)
+  else focusUndo()
 }
 
 const changeElsewhere = (): void => {
@@ -163,7 +200,8 @@ const changeElsewhere = (): void => {
           Mobile task list
         </h1>
         <p class="lede">
-          The task controls together on one phone-first screen. The app owns the tasks, dates, and drafts.
+          The task controls together on one phone-first screen. Swipe a task right to complete it or left to
+          archive it, or hold it for a menu. The app owns the tasks, dates, and drafts.
         </p>
       </div>
     </header>
@@ -213,12 +251,12 @@ const changeElsewhere = (): void => {
         {{ status }}
       </p>
       <UiAlert
-        v-if="removed"
+        v-if="undoable"
         class="task-list-undo"
         role="group"
-        aria-label="Undo delete"
+        aria-label="Undo"
       >
-        <span>Deleted {{ removed.task.title }}</span>
+        <span>{{ undoable.message }}</span>
         <UiButton
           ref="undoButton"
           variant="secondary"
@@ -239,37 +277,54 @@ const changeElsewhere = (): void => {
           :key="task.id"
           :data-task="task.id"
         >
-          <UiTaskRow
-            v-model="task.done"
-            :title="task.title"
-            @edit="edit(task)"
+          <UiRowActions
+            :label="`Actions for ${task.title}`"
+            :items="actionsFor(task)"
+            :swipe-right="swipeRightFor(task)"
+            :swipe-left="task.archived ? undefined : { id: 'archive', label: 'Archive' }"
+            @select="run(task, $event)"
           >
-            <template
-              v-if="task.due || changed(task)"
-              #meta
+            <UiTaskRow
+              :model-value="task.done"
+              :title="task.title"
+              :disabled="task.archived"
+              @update:model-value="setDone(task, $event)"
+              @edit="edit(task)"
             >
-              <span v-if="task.due">{{ formatDue(task.due) }}</span>
-              <UiBadge v-if="changed(task)">
-                Unsaved edit
-              </UiBadge>
-            </template>
-            <template
-              v-if="!task.saved"
-              #note
-            >
-              <UiBadge tone="error">
-                Not saved
-              </UiBadge>
-              <UiButton
-                variant="secondary"
-                size="sm"
-                :aria-label="`Retry saving ${task.title}`"
-                @click="task.saved = true"
+              <template
+                v-if="task.due || changed(task)"
+                #meta
               >
-                Retry
-              </UiButton>
-            </template>
-          </UiTaskRow>
+                <span v-if="task.due">{{ formatDue(task.due) }}</span>
+                <UiBadge v-if="changed(task)">
+                  Unsaved edit
+                </UiBadge>
+              </template>
+              <template #actions>
+                <UiOverflowMenu
+                  :label="`More actions for ${task.title}`"
+                  :items="actionsFor(task)"
+                  @select="run(task, $event)"
+                />
+              </template>
+              <template
+                v-if="!task.saved"
+                #note
+              >
+                <UiBadge tone="error">
+                  Not saved
+                </UiBadge>
+                <UiButton
+                  variant="secondary"
+                  size="sm"
+                  :aria-label="`Retry saving ${task.title}`"
+                  @click="task.saved = true"
+                >
+                  Retry
+                </UiButton>
+              </template>
+            </UiTaskRow>
+          </UiRowActions>
         </li>
       </ul>
       <p
@@ -278,6 +333,15 @@ const changeElsewhere = (): void => {
       >
         {{ query.trim() ? `No task matches "${query.trim()}".` : 'No tasks here.' }}
       </p>
+
+      <UiButton
+        v-if="archivedCount || filter === 'archived'"
+        class="task-list-archived"
+        variant="ghost"
+        @click="filter = filter === 'archived' ? 'all' : 'archived'"
+      >
+        {{ filter === 'archived' ? 'Back to all tasks' : `Show archived (${archivedCount})` }}
+      </UiButton>
 
       <UiDialog
         v-model:open="sheetOpen"
@@ -344,11 +408,11 @@ const changeElsewhere = (): void => {
           </template>
           <template v-else>
             <UiButton
-              class="task-list-delete"
+              class="task-list-archive"
               variant="secondary"
-              @click="remove"
+              @click="archiveEdited"
             >
-              Delete
+              Archive
             </UiButton>
             <UiButton
               variant="secondary"
