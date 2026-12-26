@@ -979,7 +979,8 @@ test('glides the selected tab fill from the previous tab and settles on the new 
 test('fades a chip fill and edge together when the choice changes', async ({ page }) => {
   await page.goto('/#/sandbox/chip-group')
   const group = page.locator('.playground-stage .fg-chip-group')
-  const chip = group.locator('.fg-chip[aria-pressed="false"]:enabled').first()
+  const name = await group.locator('.fg-chip[aria-pressed="false"]:enabled').first().innerText()
+  const chip = group.getByRole('button', { name, exact: true })
   const fades = await chip.evaluate(async (element) => {
     (element as HTMLButtonElement).click()
     await new Promise(resolve => setTimeout(resolve))

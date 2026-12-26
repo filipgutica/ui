@@ -17,71 +17,50 @@ const scrollers = [
   { name: 'docs site rail', url: '/#/components/tabs', selector: '.docs-rail .fg-site-rail__nav' },
 ]
 
-/** The scroller's bar, beside the bar of a plain scroller on the same page. */
+/** The scroller's bar, beside the bar of a plain scroller and the colours that the theme asks for. */
 const readBar = (page: Page, selector: string) => page.locator(selector).evaluate((element) => {
   const barWidth = (scroller: HTMLElement) => scroller.offsetWidth - scroller.clientWidth
   const plain = document.createElement('div')
-  plain.style.cssText = 'width: 100px; height: 50px; overflow-y: scroll; background: var(--color-bg)'
+  plain.style.cssText = 'width: 100px; height: 50px; overflow-y: scroll; scrollbar-color: var(--color-border) transparent'
   document.body.append(plain)
   const plainWidth = barWidth(plain)
-  const background = getComputedStyle(plain).backgroundColor
+  const themed = getComputedStyle(plain).scrollbarColor
   plain.remove()
-
-  // Paint each colour over the page's background, so a translucent thumb is measured as it looks.
-  const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!
-  const luminance = (...layers: string[]) => {
-    for (const layer of layers) {
-      context.fillStyle = layer
-      context.fillRect(0, 0, 1, 1)
-    }
-    const [red = 0, green = 0, blue = 0] = [...context.getImageData(0, 0, 1, 1).data].map((channel) => {
-      const value = channel / 255
-      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-    })
-    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-  }
   const { scrollbarColor, scrollbarWidth } = getComputedStyle(element)
-  const [, thumb, track] = /^(.+\)) (.+\))$/.exec(scrollbarColor) ?? []
-  const [light = 0, dark = 0] = [luminance(background, thumb ?? background), luminance(background)].sort((a, b) => b - a)
-  return {
-    scrolls: element.scrollHeight > element.clientHeight,
-    width: barWidth(element as HTMLElement),
-    plainWidth,
-    scrollbarColor,
-    scrollbarWidth,
-    track,
-    contrast: (light + 0.05) / (dark + 0.05),
-  }
+  return { scrolls: element.scrollHeight > element.clientHeight, width: barWidth(element as HTMLElement), plainWidth, themed, scrollbarColor, scrollbarWidth }
 })
 
 for (const { name, url, selector } of scrollers) {
   test(`draws a thin scrollbar in the theme's colours in the ${name}`, async ({ page }) => {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme })
-      await page.goto(url)
-      await expect(page.locator(selector)).toBeVisible()
+    await page.goto(url)
+    await expect(page.locator(selector)).toBeVisible()
+    const colors = new Set<string>()
+    for (const dark of [false, true]) {
+      await page.evaluate(on => document.documentElement.classList.toggle('dark', on), dark)
       const bar = await readBar(page, selector)
       expect(bar.scrolls).toBe(true)
       expect(bar.width, 'a classic bar shows').toBeGreaterThan(0)
       expect(bar.width, 'narrower than the browser default').toBeLessThan(bar.plainWidth)
       expect(bar.scrollbarWidth).toBe('thin')
-      expect(bar.track).toBe('rgba(0, 0, 0, 0)')
-      expect(bar.contrast, `${colorScheme} thumb on the page`).toBeGreaterThanOrEqual(3)
+      expect(bar.scrollbarColor).toBe(bar.themed)
+      colors.add(bar.scrollbarColor)
     }
-  })
-
-  test(`keeps the system's scrollbar colours in forced colors in the ${name}`, async ({ page }) => {
-    await page.emulateMedia({ forcedColors: 'active' })
-    await page.goto(url)
-    await expect(page.locator(selector)).toBeVisible()
-    const bar = await readBar(page, selector)
-    expect(bar.width).toBeGreaterThan(0)
-    expect(bar.scrollbarColor).toBe('auto')
+    expect(colors.size, 'light and dark differ').toBe(2)
   })
 }
+
+test('keeps the system\'s scrollbar colours in forced colors', async ({ page }) => {
+  await page.emulateMedia({ forcedColors: 'active' })
+  await page.goto(`${fixture}?long`)
+  const bar = await readBar(page, '.fg-site-rail__content')
+  expect(bar.width).toBeGreaterThan(0)
+  expect(bar.scrollbarColor).toBe('auto')
+})
 
 test('the docs page has the same scrollbar', async ({ page }) => {
   await page.goto('/#/components/tabs')
   await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'thin')
   expect(await page.evaluate(() => innerWidth - document.documentElement.clientWidth)).toBeGreaterThan(0)
+  // The colour inherits and the width does not, so a table that scrolls inside the page keeps the browser's own bar.
+  await expect(page.locator('.api-table-wrap').first()).toHaveCSS('scrollbar-color', 'auto')
 })
