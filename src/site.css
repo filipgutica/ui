@@ -290,6 +290,18 @@
   /* Inset: the desktop rail and the phone drawer scroll. */
   .fg-site-nav a:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: calc(var(--focus-width) * -1); }
 
+  /* The lists that scroll beside the page take a thin native scrollbar with no track, so a classic bar
+   * does not outweigh the rows. The width does not inherit, so each scroller sets it. Forced colors
+   * keep the browser's own bar. */
+  @media (forced-colors: none) {
+    .fg-site-rail__content,
+    .fg-site-rail__nav,
+    .fg-site-contents__content {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--color-muted) 75%, transparent) transparent;
+    }
+  }
+
   /* Section rail (UiSiteNav). The page grid places it; on desktop it stays in view
    * beside the article. At 800px and below it becomes a disclosure named by the
    * label prop, replaced by a drawer once the page is interactive. */
