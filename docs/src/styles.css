@@ -75,6 +75,8 @@ pre,
 }
 
 .main-content { min-width: 0; }
+/* The page heading takes focus, so it scrolls clear of the bar that sticks to the top. */
+.main-content h1 { scroll-margin-top: var(--space-24); }
 .content-page {
   width: 100%;
   padding: var(--space-8) var(--space-8) var(--space-16);
@@ -102,6 +104,8 @@ pre,
   padding-bottom: var(--space-5);
   border-bottom: 1px solid var(--color-border-subtle);
 }
+/* The Usage section and the playground frame draw the line under these headings. */
+:is(.component-page, .sandbox-page) > .page-heading { border-bottom: 0; }
 .page-heading .lede { margin-bottom: var(--space-1); }
 .intro { max-width: 62rem; }
 .intro .lede { margin: 0; }
@@ -149,6 +153,7 @@ pre,
 .home-page section > .fg-alert { margin-block: var(--space-4); }
 
 .pane-label {
+  max-width: none;
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border-subtle);

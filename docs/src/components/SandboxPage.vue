@@ -6,7 +6,7 @@
           {{ component.title }} sandbox
         </h1>
         <p class="lede">
-          Change the controls and inspect the component in the active theme.
+          {{ intro }}
         </p>
         <code class="component-name">{{ component.name }}</code>
       </div>
@@ -27,10 +27,17 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+
 import type { ComponentDoc } from '../component-docs.js'
+import { hasSandboxControls } from '../sandbox.js'
 import ComponentPlayground from './ComponentPlayground.vue'
 
 const { component } = defineProps<{
   component: ComponentDoc
 }>()
+
+const intro = computed(() => hasSandboxControls(component.slug)
+  ? 'Change the controls and inspect the component in the active theme.'
+  : `Try the ${component.title.toLowerCase()} in the active theme.`)
 </script>

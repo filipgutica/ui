@@ -1,5 +1,5 @@
 <template>
-  <article class="content-page">
+  <article class="content-page component-page">
     <header class="page-heading">
       <div>
         <h1 tabindex="-1">
@@ -11,6 +11,7 @@
         <code class="component-name">{{ component.name }}</code>
       </div>
       <a
+        v-if="sandboxAddsToExample(component.slug)"
         class="fg-button"
         data-variant="primary"
         data-size="md"
@@ -83,6 +84,7 @@
 import type { ComponentDoc } from '../component-docs.js'
 
 import { UiExample } from '../../../src/index.js'
+import { sandboxAddsToExample } from '../sandbox.js'
 import ApiTable from './ApiTable.vue'
 import ComponentPlayground from './ComponentPlayground.vue'
 
