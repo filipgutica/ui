@@ -935,9 +935,15 @@ test('glides the selected tab fill from the previous tab and settles on the new 
     animation.pause()
     animation.currentTime = 0
   }))
-  // The label changes colour over the tab's own --duration-fast, as the catalogue renders it, not over the glide.
+  // Both labels cross-fade with the glide, over the leading edge's 260ms, not over the hover's --duration-fast.
   await expect(list).toHaveAttribute('data-slide')
-  await expect(tabs.nth(1)).toHaveCSS('transition-duration', '0.12s, 0.12s')
+  const labelFades = await list.evaluate(element => element.getAnimations({ subtree: true })
+    .filter(animation => (animation as CSSTransition).transitionProperty === 'color')
+    .map(({ effect }) => [(effect as KeyframeEffect).target?.textContent?.trim(), effect?.getTiming().duration, effect?.getTiming().easing]))
+  expect(labelFades).toEqual([
+    [(await tabs.nth(0).innerText()), 260, 'ease'],
+    [(await tabs.nth(1).innerText()), 260, 'ease'],
+  ])
   // The new fill leaves from the tab that was selected.
   const start = await fillEdges(1)
   expect(start.left).toBeCloseTo(previous.left, 0)
@@ -968,6 +974,23 @@ test('glides the selected tab fill from the previous tab and settles on the new 
   await tabs.nth(1).click()
   await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true')
   expect(await list.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0)
+})
+
+test('fades a chip fill and edge together when the choice changes', async ({ page }) => {
+  await page.goto('/#/sandbox/chip-group')
+  const group = page.locator('.playground-stage .fg-chip-group')
+  const name = await group.locator('.fg-chip[aria-pressed="false"]:enabled').first().innerText()
+  const chip = group.getByRole('button', { name, exact: true })
+  const fades = await chip.evaluate(async (element) => {
+    (element as HTMLButtonElement).click()
+    await new Promise(resolve => setTimeout(resolve))
+    return element.getAnimations().map(animation => [(animation as CSSTransition).transitionProperty, animation.effect?.getTiming().duration])
+  })
+  expect(fades).toContainEqual(['background-color', 120])
+  expect(fades).toContainEqual(['border-top-color', 120])
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(chip).toHaveCSS('transition-property', 'none')
 })
 
 test('gives slider and progress tracks and score pips the pill corner', async ({ page }) => {

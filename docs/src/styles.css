@@ -12,12 +12,15 @@ html {
   line-height: var(--leading);
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 :root { --color-project: #4b45d1; --color-project-dark: #a5a1ff; }
 :root.dark { --color-project: #a5a1ff; }
 
-body { margin: 0; font-size: var(--text-md); }
+/* The scrollbar colour inherits, so what scrolls inside the page goes back to the browser's own. */
+body { margin: 0; font-size: var(--text-md); scrollbar-color: auto; }
 @layer base { a { color: var(--color-link); } }
 /* The library draws this base ring only inside .fg-site-docs, which this app does not use.
  * In the base layer, so component rings such as inset ones still win. */

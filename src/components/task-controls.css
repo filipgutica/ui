@@ -118,7 +118,7 @@
     line-height: 1.25;
     text-align: start;
     cursor: pointer;
-    transition: background-color var(--duration-fast) var(--ease-out);
+    transition: background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
   }
 
   .fg-chip__label { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); }
