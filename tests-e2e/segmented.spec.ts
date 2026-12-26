@@ -92,3 +92,16 @@ test('keeps no slide to replay after a glide is cancelled', async ({ page }) => 
     expect(await slides(page), 'resuming replays nothing').toEqual([])
   }
 })
+
+test('stops the label fade when reduced motion turns on mid-glide', async ({ page }) => {
+  await page.goto(fixture)
+  await driven(page).getByRole('button', { name: 'Timeline' }).click()
+  // Paused, so the fade cannot finish on its own before the preference changes.
+  await driven(page).evaluate(element => element.getAnimations({ subtree: true }).forEach((animation) => {
+    animation.pause()
+    animation.currentTime = 60
+  }))
+  expect(await runningAnimations(page)).toContain('color')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => runningAnimations(page)).toEqual([])
+})
