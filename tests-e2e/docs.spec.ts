@@ -976,6 +976,22 @@ test('glides the selected tab fill from the previous tab and settles on the new 
   expect(await list.evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0)
 })
 
+test('fades a chip fill and edge together when the choice changes', async ({ page }) => {
+  await page.goto('/#/sandbox/chip-group')
+  const group = page.locator('.playground-stage .fg-chip-group')
+  const chip = group.locator('.fg-chip[aria-pressed="false"]:enabled').first()
+  const fades = await chip.evaluate(async (element) => {
+    (element as HTMLButtonElement).click()
+    await new Promise(resolve => setTimeout(resolve))
+    return element.getAnimations().map(animation => [(animation as CSSTransition).transitionProperty, animation.effect?.getTiming().duration])
+  })
+  expect(fades).toContainEqual(['background-color', 120])
+  expect(fades).toContainEqual(['border-top-color', 120])
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(chip).toHaveCSS('transition-property', 'none')
+})
+
 test('gives slider and progress tracks and score pips the pill corner', async ({ page }) => {
   for (const [slug, selector] of [['progress', '.fg-progress'], ['slider', '.fg-slider__track'], ['score', '.fg-score__pip']] as const) {
     await page.goto(`/#/sandbox/${slug}`)
