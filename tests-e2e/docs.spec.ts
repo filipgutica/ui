@@ -935,9 +935,15 @@ test('glides the selected tab fill from the previous tab and settles on the new 
     animation.pause()
     animation.currentTime = 0
   }))
-  // The label changes colour over the tab's own --duration-fast, as the catalogue renders it, not over the glide.
+  // Both labels cross-fade with the glide, over the leading edge's 260ms, not over the hover's --duration-fast.
   await expect(list).toHaveAttribute('data-slide')
-  await expect(tabs.nth(1)).toHaveCSS('transition-duration', '0.12s, 0.12s')
+  const labelFades = await list.evaluate(element => element.getAnimations({ subtree: true })
+    .filter(animation => (animation as CSSTransition).transitionProperty === 'color')
+    .map(({ effect }) => [(effect as KeyframeEffect).target?.textContent?.trim(), effect?.getTiming().duration, effect?.getTiming().easing]))
+  expect(labelFades).toEqual([
+    [(await tabs.nth(0).innerText()), 260, 'ease'],
+    [(await tabs.nth(1).innerText()), 260, 'ease'],
+  ])
   // The new fill leaves from the tab that was selected.
   const start = await fillEdges(1)
   expect(start.left).toBeCloseTo(previous.left, 0)
