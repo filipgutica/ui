@@ -47,6 +47,7 @@ const {
   dialogTitle,
   disabled,
   error,
+  invalid,
   label,
   loading,
   language,
@@ -63,6 +64,7 @@ const {
   dialogTitle: string
   disabled: boolean
   error: string
+  invalid: boolean
   label: string
   loading: boolean
   language: CodeLanguage
@@ -465,7 +467,7 @@ const codeExample = computed(() => language === 'bash' && codeVariant === 'compa
         v-else-if="slug === 'input'"
         v-model="inputValue"
         :disabled="disabled"
-        :invalid="Boolean(error)"
+        :invalid="invalid"
         :size="controlSize"
         type="search"
         placeholder="Search sessions"

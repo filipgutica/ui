@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 
 import type { UiAlertProps, UiButtonProps, UiCodeBlockProps, UiControlSize } from '../../../src/index.js'
 
+import { hasSandboxControls } from '../sandbox.js'
 import PlaygroundControls from './PlaygroundControls.vue'
 import PlaygroundPreview from './PlaygroundPreview.vue'
 
@@ -13,7 +14,7 @@ const { compact = false, slug } = defineProps<{
 
 type CodeLanguage = 'vue' | 'typescript' | 'javascript' | 'json' | 'yaml' | 'css' | 'html' | 'bash' | 'text'
 
-const hasControls = computed(() => !compact && !['breadcrumbs', 'tabs', 'example', 'quick-entry', 'stat-tile'].includes(slug))
+const hasControls = computed(() => !compact && hasSandboxControls(slug))
 const label = ref('Inspect evidence')
 const controlSize = ref<UiControlSize>('md')
 const buttonVariant = ref<NonNullable<UiButtonProps['variant']>>('primary')
@@ -21,6 +22,7 @@ const tone = ref<NonNullable<UiAlertProps['tone']>>('info')
 const inputValue = ref('agent workbench')
 const selectValue = ref('all')
 const error = ref('')
+const invalid = ref(false)
 const checked = ref(false)
 const radioCardValue = ref('system')
 const disabled = ref(false)
@@ -48,6 +50,7 @@ const codeVariant = ref<NonNullable<UiCodeBlockProps['variant']>>('default')
       v-model:disabled="disabled"
       v-model:error="error"
       v-model:input-value="inputValue"
+      v-model:invalid="invalid"
       v-model:label="label"
       v-model:loading="loading"
       v-model:numbered="numbered"
@@ -76,6 +79,7 @@ const codeVariant = ref<NonNullable<UiCodeBlockProps['variant']>>('default')
       :dialog-title="dialogTitle"
       :disabled="disabled"
       :error="error"
+      :invalid="invalid"
       :label="label"
       :language="language"
       :loading="loading"

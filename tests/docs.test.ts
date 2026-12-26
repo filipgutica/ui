@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick, provide } from 'vue'
 
 import ComponentPage from '../docs/src/components/ComponentPage.vue'
 import HomePage from '../docs/src/components/HomePage.vue'
+import SandboxPage from '../docs/src/components/SandboxPage.vue'
 import ApiTable from '../docs/src/components/ApiTable.vue'
 import ThemesPage from '../docs/src/components/ThemesPage.vue'
 import App from '../docs/src/App.vue'
@@ -132,6 +133,74 @@ describe('component documentation', () => {
     expect(wrapper.get('.fg-code-block')).toBeTruthy()
     expect(wrapper.get('.fg-code-block__copy').attributes('aria-label')).toBe('Copy code')
     expect(wrapper.get('.fg-code-block__pre').text()).toContain('<UiCodeBlock')
+  })
+})
+
+describe('component sandboxes', () => {
+  const docFor = (slug: string) => {
+    const doc = componentDocs.find(component => component.slug === slug)
+    if (!doc) throw new Error(`No component documentation for ${slug}`)
+    return doc
+  }
+  const mountSandbox = (slug: string) => mount(SandboxPage, { props: { component: docFor(slug) } })
+
+  it.each(componentDocs)('shows $name controls only when there are some, and says so in the intro', (component) => {
+    const wrapper = mount(SandboxPage, { props: { component } })
+    const pane = wrapper.find('.playground-controls')
+    const intro = wrapper.get('.lede').text()
+
+    if (pane.exists()) {
+      expect(pane.findAll('input, select, [role="checkbox"], [role="slider"]').length).toBeGreaterThan(0)
+      expect(intro).toBe('Change the controls and inspect the component in the active theme.')
+    }
+    else {
+      expect(intro).toBe(`Try the ${component.title.toLowerCase()} in the active theme.`)
+    }
+    expect(wrapper.get('.playground').attributes('data-controls')).toBe(String(pane.exists()))
+    expect(wrapper.get('.playground-stage').element.childElementCount).toBeGreaterThan(0)
+    wrapper.unmount()
+  })
+
+  it.each(['breadcrumbs', 'example', 'quick-entry', 'stat-tile', 'card', 'image-viewer'])(
+    'leaves the sandbox link off the %s page, whose example already shows the same preview',
+    (slug) => {
+      const page = mount(ComponentPage, { props: { component: docFor(slug) } })
+      expect(page.find(`a[href="#/sandbox/${slug}"]`).exists()).toBe(false)
+      page.unmount()
+    },
+  )
+
+  it('keeps the sandbox link on every page whose sandbox differs from its example', () => {
+    const linked = componentDocs.filter((component) => {
+      const page = mount(ComponentPage, { props: { component } })
+      const exists = page.find(`a[href="#/sandbox/${component.slug}"]`).exists()
+      page.unmount()
+      return exists
+    })
+    expect(linked).toHaveLength(componentDocs.length - 6)
+    expect(linked.map(({ slug }) => slug)).toContain('tabs')
+  })
+
+  it('marks the input invalid from a checkbox and keeps the error message control on the field', async () => {
+    const input = mountSandbox('input')
+    const controls = input.get('.playground-controls')
+    expect(controls.text()).not.toContain('Error message')
+    const invalid = controls.findAll('label').find(label => label.text() === 'Invalid')
+    if (!invalid) throw new Error('The input sandbox has no Invalid checkbox')
+    const preview = input.get('.playground-stage input')
+    expect(preview.attributes('aria-invalid')).toBeUndefined()
+    await invalid.get('[role="checkbox"]').trigger('click')
+    expect(preview.attributes('aria-invalid')).toBe('true')
+    await invalid.get('[role="checkbox"]').trigger('click')
+    expect(preview.attributes('aria-invalid')).toBeUndefined()
+    input.unmount()
+
+    const field = mountSandbox('field')
+    expect(field.get('.playground-controls').text()).not.toContain('Invalid')
+    await field.get('#field-error').setValue('Enter a theme name.')
+    expect(field.get('.playground-stage').text()).toContain('Enter a theme name.')
+    expect(field.get('.playground-stage input').attributes('aria-invalid')).toBe('true')
+    field.unmount()
   })
 })
 

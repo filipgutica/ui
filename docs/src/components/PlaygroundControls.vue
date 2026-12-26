@@ -13,6 +13,7 @@ const controlSize = defineModel<UiControlSize>('controlSize', { required: true }
 const disabled = defineModel<boolean>('disabled', { required: true })
 const error = defineModel<string>('error', { required: true })
 const inputValue = defineModel<string>('inputValue', { required: true })
+const invalid = defineModel<boolean>('invalid', { required: true })
 const label = defineModel<string>('label', { required: true })
 const loading = defineModel<boolean>('loading', { required: true })
 const numbered = defineModel<boolean>('numbered', { required: true })
@@ -178,11 +179,18 @@ const supportsControlSize = computed(() => [
         <UiInput v-model="inputValue" />
       </UiField>
       <UiField
+        v-if="slug === 'field'"
         control-id="field-error"
         label="Error message"
       >
         <UiInput v-model="error" />
       </UiField>
+      <UiCheckbox
+        v-else
+        v-model="invalid"
+      >
+        Invalid
+      </UiCheckbox>
       <UiCheckbox v-model="disabled">
         Disabled
       </UiCheckbox>

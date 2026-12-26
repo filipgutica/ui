@@ -1335,6 +1335,83 @@ test('rings the skip link and other unstyled docs links with the shared ring', a
   await expect(heading).toHaveCSS('outline-style', 'solid')
 })
 
+for (const { name, width, height } of [
+  { name: 'desktop', width: 1440, height: 900 },
+  { name: 'phone', width: 375, height: 812 },
+]) {
+  test(`skips to the page heading on ${name} without changing the route, history, or page state`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    const skip = page.getByRole('link', { name: 'Skip to content' })
+    const heading = page.locator('#main-content h1')
+    const location = () => page.evaluate(() => ({ url: window.location.href, entries: history.length, state: history.state as unknown }))
+    const routes = [
+      ['/', 'Component library'],
+      ['/#/themes', 'Themes'],
+      ['/#/examples/task-list', 'Mobile task list'],
+      ['/#/components/button', 'Button'],
+      ['/#/sandbox/input', 'Input sandbox'],
+      ['/#/missing', 'Page not found'],
+    ] as const
+
+    for (const [route, title] of routes) {
+      await page.goto(route)
+      await expect(heading).toHaveText(title)
+      if (title === 'Input sandbox') await page.getByLabel('Value', { exact: true }).fill('kept')
+      const before = await location()
+
+      // From the end of the page, so the heading must also clear the bar that sticks to the top.
+      await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }))
+      await skip.focus()
+      await page.keyboard.press('Enter')
+
+      await expect(heading, route).toBeFocused()
+      await expect(heading, route).toHaveText(title)
+      await expect(heading, route).toHaveCSS('outline-style', 'solid')
+      await expect(heading, route).toHaveCSS('outline-width', '2px')
+      expect(await location(), route).toEqual(before)
+      if (title === 'Input sandbox') await expect(page.getByLabel('Value', { exact: true })).toHaveValue('kept')
+      await expect.poll(() => heading.evaluate((element) => {
+        const box = element.getBoundingClientRect()
+        const ring = 5
+        const covering = [...document.querySelectorAll('.fg-site-header, .docs-rail')]
+          .filter(bar => getComputedStyle(bar).position === 'sticky')
+          .map(bar => bar.getBoundingClientRect())
+          .filter(bar => bar.left < box.right && bar.right > box.left)
+        return box.bottom + ring <= window.innerHeight
+          && covering.every(bar => box.top - ring >= bar.bottom)
+      }), route).toBe(true)
+    }
+  })
+
+  test(`draws one divider between the page heading and Usage on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    for (const slug of ['card', 'button']) {
+      await page.goto(`/#/components/${slug}`)
+      await expect(page.locator('#usage-heading')).toBeVisible()
+      expect(await page.evaluate(() => {
+        const heading = document.querySelector('.page-heading')
+        const usage = document.querySelector('#usage-heading')
+        if (!heading || !usage) throw new Error('The page heading or Usage is not rendered')
+        return [getComputedStyle(heading).borderBottomWidth, getComputedStyle(usage).borderTopWidth]
+          .filter(border => border !== '0px').length
+      }), slug).toBe(1)
+    }
+  })
+
+  test(`fills the sandbox frame with the preview when a component has no controls on ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    for (const slug of ['card', 'image-viewer']) {
+      await page.goto(`/#/sandbox/${slug}`)
+      const frame = await page.locator('.playground').boundingBox()
+      const preview = await page.locator('.playground-preview').boundingBox()
+      expect(preview?.width, slug).toBe((frame?.width ?? 0) - 2)
+      expect(preview?.height, slug).toBe((frame?.height ?? 0) - 2)
+      const label = await page.locator('.playground-preview > .pane-label').boundingBox()
+      expect(label?.width, `${slug} label`).toBe(preview?.width)
+    }
+  })
+}
+
 test('draws the search clear cross in forced colors', async ({ page }) => {
   await page.emulateMedia({ forcedColors: 'active' })
   await page.goto('/#/sandbox/input')

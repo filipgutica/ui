@@ -73,6 +73,7 @@ watchEffect(() => {
 
 const find = { label: 'Find a component', noun: 'component' } as const
 
+// The skip link calls this instead of following its href, because the router reads every hash as a page.
 const focusHeading = (): void => {
   document.querySelector<HTMLElement>('#main-content h1')?.focus()
 }
@@ -86,6 +87,7 @@ watch(route, async () => {
   <a
     class="skip-link"
     href="#main-content"
+    @click.prevent="focusHeading"
   >Skip to content</a>
   <!-- The docs site publishes projects.json itself, so it reads its own copy, and dev serves the source file. -->
   <UiSiteHeader

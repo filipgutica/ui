@@ -76,8 +76,8 @@ import { UiButton } from '@filipgutica/ui'
 ```
 
 The [component docs](https://filipgutica.github.io/ui/#/components/button)
-show an example, a sandbox, and the props, slots, and events of the components
-in `@filipgutica/ui`. Read the
+show an example and the props, slots, and events of the components in
+`@filipgutica/ui`. Most also link to a sandbox. Read the
 [Drawer](https://filipgutica.github.io/ui/#/components/drawer) and
 [Tabs](https://filipgutica.github.io/ui/#/components/tabs) pages before you use
 them for page navigation: they explain how each one behaves before and after
