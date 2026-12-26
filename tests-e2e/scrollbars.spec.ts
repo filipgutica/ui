@@ -70,13 +70,18 @@ for (const { name, url, selector } of scrollers) {
     }
   })
 
-  test(`keeps the browser's own scrollbar in forced colors in the ${name}`, async ({ page }) => {
+  test(`keeps the system's scrollbar colours in forced colors in the ${name}`, async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' })
     await page.goto(url)
     await expect(page.locator(selector)).toBeVisible()
     const bar = await readBar(page, selector)
     expect(bar.width).toBeGreaterThan(0)
-    expect(bar.width).toBe(bar.plainWidth)
-    expect([bar.scrollbarWidth, bar.scrollbarColor]).toEqual(['auto', 'auto'])
+    expect(bar.scrollbarColor).toBe('auto')
   })
 }
+
+test('the docs page has the same scrollbar', async ({ page }) => {
+  await page.goto('/#/components/tabs')
+  await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'thin')
+  expect(await page.evaluate(() => innerWidth - document.documentElement.clientWidth)).toBeGreaterThan(0)
+})

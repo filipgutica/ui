@@ -12,6 +12,8 @@ html {
   line-height: var(--leading);
   scroll-behavior: smooth;
   text-rendering: optimizeLegibility;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
 }
 
 :root { --color-project: #4b45d1; --color-project-dark: #a5a1ff; }
