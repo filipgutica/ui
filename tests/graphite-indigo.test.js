@@ -216,7 +216,7 @@ describe.each(['light', 'dark'])('Graphite Indigo %s contrast', (mode) => {
   const color = name => graphiteIndigo[mode][name]
 
   it.each([
-    ...['color-text', 'color-muted', 'color-link', 'color-project', 'color-success', 'color-error', 'color-warning', 'color-info'].flatMap(foreground =>
+    ...['color-text', 'color-muted', 'color-link', 'color-accent', 'color-success', 'color-error', 'color-warning', 'color-info'].flatMap(foreground =>
       ['color-bg', 'color-surface', 'color-surface-raised', 'color-surface-muted'].map(background => [foreground, background])),
     ['color-text', 'color-row-hover'],
     ['color-text', 'color-row-selected'],
@@ -248,7 +248,7 @@ describe.each(['light', 'dark'])('Graphite Indigo %s contrast', (mode) => {
     ['color-border', 'color-bg'],
     ['color-border', 'color-surface'],
     ['color-border', 'color-surface-muted'],
-    ['color-project', 'color-surface-raised'],
+    ['color-accent', 'color-surface-raised'],
     ['color-project-dark', 'color-terminal'],
     ['color-focus', 'color-bg'],
     ['color-focus', 'color-row-selected'],

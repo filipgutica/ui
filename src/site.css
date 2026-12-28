@@ -210,7 +210,7 @@
   /* It keeps the quiet-action tint, but it opens a menu and does not act, so it takes the field
    * corner, as a select does. */
   .fg-site-projects__trigger { border-radius: var(--radius-field); font-family: var(--font-mono); }
-  .fg-site-projects__trigger::before { content: '~/' / ''; color: var(--color-project); }
+  .fg-site-projects__trigger::before { content: '~/' / ''; color: var(--color-accent); }
   .fg-site-projects__trigger::-webkit-details-marker { display: none; }
   /* The open menu keeps the quiet action's hover tint. :where keeps it below the press. */
   :where(.fg-site-projects[open]) > .fg-site-projects__trigger { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -683,7 +683,7 @@
   .fg-site-steps > li::before,
   .fg-site-steps > li > h3:first-child::before {
     content: counter(fg-site-step);
-    color: var(--color-project);
+    color: var(--color-accent);
     font-family: var(--font-mono);
     font-size: var(--text-sm);
     font-weight: var(--weight-semibold);
@@ -715,7 +715,7 @@
   /* The outcome of the last step. */
   .fg-site-steps__result {
     padding-inline-start: var(--space-3);
-    border-inline-start: 2px solid var(--color-project);
+    border-inline-start: 2px solid var(--color-accent);
     color: var(--color-text);
   }
   .fg-site-facts {
