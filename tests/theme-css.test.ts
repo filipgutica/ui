@@ -33,6 +33,7 @@ describe.each([
     ['--color-muted', '--color-bg'],
     ['--color-link', '--color-bg'],
     ['--color-accent', '--color-bg'],
+    ['--color-project', '--color-bg'],
     ['--color-text', '--color-surface-raised'],
     ['--color-accent-text', '--color-accent'],
   ])('keeps %s readable against %s', (foreground, background) => {

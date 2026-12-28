@@ -13,6 +13,7 @@
 // - src/themes/<id>.css is one theme for sites that toggle a .dark class: themeVariables, plus
 //   every other variable the package's themes/<id>.css sets, with the values of tokens.css and that
 //   file in light and in dark. A .css file there that matches no package theme is removed.
+// - In dark mode both keep ui's own link between the hue variables, darkHueLinks.
 // - The package's theme licence and notice files are copied into src/themes/, unchanged.
 // - src/fonts/* are the package's font and licence files, unchanged. src/fonts.css is the
 //   package's fonts.css with its URLs pointed into fonts/.
@@ -21,7 +22,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { ownVariables, themeOnlyTokens, themeVariables, useSiteTokens } from './theme-variables.mjs'
+import { darkHueLinks, ownVariables, themeOnlyTokens, themeVariables, useSiteTokens } from './theme-variables.mjs'
 
 const PACKAGE = '@filipgutica/design-system'
 
@@ -86,7 +87,15 @@ const tokenValues = ({ tokensCss, inputsCss, inputsFile }) => {
     if (!light.has(name)) throw new Error(`tokens.css does not declare ${name}`)
   }
 
-  return { light, dark: (name) => themeDark.get(name) ?? dark.get(name) ?? light.get(name), themeNames }
+  const packageDark = (name) => themeDark.get(name) ?? dark.get(name) ?? light.get(name)
+  // ui's links may change which variable holds the dark hue, never the colour --color-accent gets.
+  const accent = packageDark('--color-accent')
+  const accentHue = accent === 'var(--color-project)' ? packageDark('--color-project') : accent
+  if (accentHue !== 'var(--color-project-dark)') {
+    throw new Error(`dark --color-accent is ${accentHue}, not the dark hue that darkHueLinks gives it`)
+  }
+
+  return { light, dark: (name) => darkHueLinks[name] ?? packageDark(name), themeNames }
 }
 
 const fillRule = ({ body, mode, values }) => body.replace(declaration, (line, indent, name, current, rest) => {

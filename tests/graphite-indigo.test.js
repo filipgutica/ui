@@ -178,6 +178,21 @@ describe('Design-system token vendoring', () => {
     expect(block(':root.dark')).toContain('--color-nav-current-text: var(--color-accent);')
   })
 
+  // Sites set --color-project alone on :root.dark, so the accent must follow it there.
+  it.each(['src/theme.css', ...themeFiles.map(file => `src/themes/${file}`)])('keeps --color-project as the dark hue in %s', (path) => {
+    const dark = /:root\.dark\s*\{([^}]+)\}/.exec(read(path))?.[1]
+
+    expect(dark).toContain('--color-project: var(--color-project-dark);')
+    expect(dark).toContain('--color-accent: var(--color-project);')
+  })
+
+  it('fails when the package gives the dark accent another colour', () => {
+    const otherAccent = tokensCss.replace(/(:root\[data-theme="dark"\] \{\n)/, '$1  --color-accent: var(--color-link);\n')
+      .replace(/(\n {2}--color-accent: var\(--color-link\);[\s\S]*?)\n {2}--color-accent: var\(--color-project-dark\);/, '$1')
+
+    expect(() => renderThemeCss({ themeCss, tokensCss: otherAccent })).toThrow('dark --color-accent is var(--color-link)')
+  })
+
   it('fails when a package theme does not set its dark hue', () => {
     const inputsCss = readPackage('themes/copper.css').replace(/\n {2}--color-project-dark: [^\n]+/, '')
 

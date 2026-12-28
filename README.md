@@ -673,6 +673,8 @@ and `src/fonts/` from the pinned package's `tokens.css`, `themes/*`, and fonts.
   - the tokens only the theme files declare
   - the tokens components read with a fallback and never declare
   - the variables `src/theme.css` declares with values of its own
+  - how the hue variables link in dark mode, so `--color-project` on `:root.dark`
+    still sets the accent
 - In `src/theme.css` the build rewrites only the values of tokens.
 
 `pnpm themes:check` fails when any of these files differs from what the

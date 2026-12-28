@@ -81,3 +81,11 @@ export const useSiteTokens = [
   '--color-nav-current-text',
   '--color-segmented-current-text',
 ]
+
+// How ui links the hue variables in dark mode. Sites set --color-project on :root.dark to change the
+// dark hue, so there it holds the dark hue, and --color-accent follows it. The design system links
+// --color-accent to --color-project-dark instead, which gives --color-accent the same colour.
+export const darkHueLinks = {
+  '--color-project': 'var(--color-project-dark)',
+  '--color-accent': 'var(--color-project)',
+}

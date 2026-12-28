@@ -34,7 +34,7 @@ const { appearance, theme = undefined } = defineProps<{
 
 const previewStyle = computed<CSSProperties>(() => {
   if (!theme) return builtInPreviewStyle(appearance)
-  // The values the theme sets on the page, in its own mode.
+  // The values the theme sets on the page, in its own mode. The accent is the project hue.
   const variables = themeVariables(theme)
   return {
     '--preview-bg': variables['--color-bg'],
@@ -42,7 +42,7 @@ const previewStyle = computed<CSSProperties>(() => {
     '--preview-raised': variables['--color-surface-raised'],
     '--preview-border': variables['--color-border'],
     '--preview-muted': variables['--color-muted'],
-    '--preview-accent': variables['--color-accent'],
+    '--preview-accent': variables['--color-project'],
   }
 })
 </script>
