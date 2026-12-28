@@ -1,0 +1,13 @@
+/* The page supplies the layout. Everything else is the library's. */
+body { margin: 0; color: var(--color-text); background: var(--color-bg); font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--leading); }
+.dashboard, .dashboard * { box-sizing: border-box; }
+.dashboard :is(h1, p) { margin: 0; }
+.dashboard h1 { font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
+.dashboard-page { display: grid; align-content: start; gap: var(--space-6); min-width: 0; padding: var(--space-6); }
+.dashboard-page > header { display: grid; gap: var(--space-1); }
+.dashboard-page > header p { color: var(--color-muted); }
+.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); align-items: start; gap: var(--space-4); }
+.dashboard .fg-card__body { display: grid; gap: var(--space-3); }
+.dashboard-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (width > 800px) { .dashboard { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); } }
+@media (width <= 800px) { .dashboard-page { padding: var(--space-4); } }
