@@ -1,5 +1,5 @@
 /* The page supplies the layout. Everything else is the library's. */
-body { margin: 0; color: var(--color-text); background: var(--color-bg); font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--leading); }
+body:has(.dashboard) { margin: 0; color: var(--color-text); background: var(--color-bg); font-family: var(--font-ui); font-size: var(--text-md); line-height: var(--leading); }
 .dashboard, .dashboard * { box-sizing: border-box; }
 .dashboard :is(h1, p) { margin: 0; }
 .dashboard h1 { font-size: var(--text-2xl); font-weight: var(--weight-semibold); line-height: var(--leading-tight); }
