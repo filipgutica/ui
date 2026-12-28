@@ -1,5 +1,10 @@
 # @filipgutica/ui
 
+> [!IMPORTANT]
+> This library is retired and gets no more releases. Use
+> [`@filipgutica/react-ui`](https://github.com/filipgutica/react-ui) for new
+> work. Published versions stay on npm and keep working.
+
 @filipgutica/ui is a compact Vue 3.5+ component library built on
 [Reka UI](https://reka-ui.com) and styled with Tailwind CSS 4. You can recolor
 it with a VS Code color theme: the theme supplies the colors, and the library
